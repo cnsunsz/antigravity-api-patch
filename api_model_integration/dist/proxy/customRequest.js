@@ -71,6 +71,7 @@ const subagentModels_1 = require("./subagentModels");
 const reasoningReplay_1 = require("./reasoningReplay");
 const outboundProxy_1 = require("./outboundProxy");
 const xaiOAuth_1 = require("../hermes/xaiOAuth");
+const planOAuth_1 = require("../hermes/planOAuth");
 const hasResponsesSubstantiveItem = (item) => {
     if (!item || typeof item !== 'object')
         return false;
@@ -704,6 +705,23 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                             'Accept-Encoding': 'identity',
                             ...registry.getProviderHeaders(model.provider, model.apiKey, format, model.apiUrl),
                         };
+                        if ((0, planOAuth_1.isPlanOAuthProviderId)(model.provider)) {
+                            const planHome = (process.platform === 'win32' ? process.env.USERPROFILE || process.env.HOME : process.env.HOME) ||
+                                os.homedir();
+                            const planDataDir = path.join(planHome, '.gemini', 'antigravity');
+                            const resolvedPlan = await (0, planOAuth_1.resolvePlanOAuthAccessToken)(planDataDir, model.provider);
+                            // MiniMax Anthropic OAuth 使用 Bearer 令牌，移除 x-api-key 避免鉴权冲突
+                            if (model.provider === planOAuth_1.MINIMAX_OAUTH_PROVIDER_ID ||
+                                model.provider === planOAuth_1.MINIMAX_OAUTH_CN_PROVIDER_ID) {
+                                delete headers['x-api-key'];
+                            }
+                            headers['Authorization'] = `Bearer ${resolvedPlan.accessToken}`;
+                            for (const [hk, hv] of Object.entries(resolvedPlan.headers)) {
+                                const exists = Object.keys(headers).some((k) => k.toLowerCase() === hk.toLowerCase());
+                                if (!exists)
+                                    headers[hk] = hv;
+                            }
+                        }
                         if (model.provider === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID || (0, xaiOAuth_1.isXaiGrokProxyUrl)(url.href)) {
                             const xaiHome = (process.platform === 'win32' ? process.env.USERPROFILE || process.env.HOME : process.env.HOME) ||
                                 os.homedir();
@@ -880,21 +898,31 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                             catch (diagnosticError) {
                                 electron_log_1.default.warn(`[Proxy] Failed to write upstream diagnostics: ${diagnosticError.message}`);
                             }
-                            if (statusCode === 401 && !retriedXaiOAuthRefresh && model.provider === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID) {
+                            if (statusCode === 401 &&
+                                !retriedXaiOAuthRefresh &&
+                                (model.provider === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID || (0, planOAuth_1.isPlanOAuthProviderId)(model.provider))) {
                                 retriedXaiOAuthRefresh = true;
                                 try {
-                                    const xaiHome = (process.platform === 'win32' ? process.env.USERPROFILE || process.env.HOME : process.env.HOME) ||
+                                    const oauthHome = (process.platform === 'win32' ? process.env.USERPROFILE || process.env.HOME : process.env.HOME) ||
                                         os.homedir();
-                                    const refreshed = await (0, xaiOAuth_1.resolveXaiOAuthAccessToken)(path.join(xaiHome, '.gemini', 'antigravity'), {
-                                        forceRefresh: true,
-                                    });
+                                    const oauthDataDir = path.join(oauthHome, '.gemini', 'antigravity');
+                                    const refreshed = model.provider === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID
+                                        ? await (0, xaiOAuth_1.resolveXaiOAuthAccessToken)(oauthDataDir, { forceRefresh: true })
+                                        : await (0, planOAuth_1.resolvePlanOAuthAccessToken)(oauthDataDir, model.provider, { forceRefresh: true });
+                                    if (model.provider === planOAuth_1.MINIMAX_OAUTH_PROVIDER_ID ||
+                                        model.provider === planOAuth_1.MINIMAX_OAUTH_CN_PROVIDER_ID) {
+                                        delete headers['x-api-key'];
+                                    }
                                     headers['Authorization'] = `Bearer ${refreshed.accessToken}`;
-                                    electron_log_1.default.warn(`[Proxy] xAI OAuth token rejected (HTTP 401) for ${model.name}; refreshed token and retrying once`);
+                                    for (const [hk, hv] of Object.entries(refreshed.headers || {})) {
+                                        headers[hk] = hv;
+                                    }
+                                    electron_log_1.default.warn(`[Proxy] OAuth token rejected (HTTP 401) for ${model.name} (${model.provider}); refreshed token and retrying once`);
                                     upstreamRes.destroy();
                                     return { retry: true };
                                 }
                                 catch (refreshErr) {
-                                    electron_log_1.default.warn(`[Proxy] xAI OAuth token refresh failed after HTTP 401: ${refreshErr.message}`);
+                                    electron_log_1.default.warn(`[Proxy] OAuth token refresh failed after HTTP 401 for ${model.provider}: ${refreshErr.message}`);
                                 }
                             }
                             if (statusCode === 400 &&

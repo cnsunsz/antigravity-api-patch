@@ -1138,6 +1138,26 @@ function registerCustomModelHandlers() {
                     };
                 }
             }
+            else if (!useTypedKey) {
+                try {
+                    // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
+                    const planOAuth = require('./hermes/planOAuth');
+                    if (planOAuth.isPlanOAuthProviderId(resolved.providerId)) {
+                        const oauthCred = await planOAuth.resolvePlanOAuthAccessToken(dataDir, resolved.providerId);
+                        apiKey = oauthCred.accessToken;
+                        if (!baseUrl)
+                            baseUrl = oauthCred.baseUrl;
+                        mergedHeaders = { ...oauthCred.headers, ...(mergedHeaders || {}) };
+                    }
+                }
+                catch (oauthErr) {
+                    return {
+                        success: false,
+                        models: [],
+                        error: oauthErr instanceof Error ? oauthErr.message : String(oauthErr),
+                    };
+                }
+            }
             const rawInputMode = typeof input.apiMode === 'string' && input.apiMode.trim() ? input.apiMode.trim() : '';
             const apiMode = (rawInputMode ? (0, providerRegistry_1.canonicalApiMode)(rawInputMode) : undefined) || resolved.apiMode;
             const discovery = await (0, modelDiscovery_1.discoverProviderModels)({
@@ -1288,6 +1308,116 @@ function registerCustomModelHandlers() {
             return {
                 success: true,
                 oauth: mod.getXaiOAuthPublicStatus(dataDir),
+                providers: (0, configWriter_1.listProviderStates)(dataDir),
+                status,
+                liveRefresh,
+            };
+        }
+        catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    // --- 各大 AI Plan 官方 OAuth 通用登录通道 (Codex / MiniMax / Nous / OpenRouter PKCE / Qwen) ---
+    const loadPlanOAuthMod = () => {
+        try {
+            // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
+            return require('./hermes/planOAuth');
+        }
+        catch {
+            return undefined;
+        }
+    };
+    electron_1.ipcMain.handle('hermes:plan-oauth-status', async (_event, rawInput) => {
+        try {
+            const mod = loadPlanOAuthMod();
+            if (!mod)
+                return { success: false, error: 'Plan OAuth 模块不可用。' };
+            const providerId = typeof rawInput === 'string' ? rawInput.trim() : String(asRecord(rawInput).providerId || '').trim();
+            if (!providerId)
+                return { success: false, error: '缺少提供方标识 providerId。' };
+            return { success: true, oauth: mod.getPlanOAuthPublicStatus(dataDir, providerId) };
+        }
+        catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    electron_1.ipcMain.handle('hermes:plan-oauth-start', async (_event, rawInput) => {
+        try {
+            const mod = loadPlanOAuthMod();
+            if (!mod)
+                return { success: false, error: 'Plan OAuth 模块不可用。' };
+            const providerId = typeof rawInput === 'string' ? rawInput.trim() : String(asRecord(rawInput).providerId || '').trim();
+            if (!providerId)
+                return { success: false, error: '缺少提供方标识 providerId。' };
+            const session = await mod.startPlanOAuthLogin(dataDir, providerId);
+            if (session.verificationUriComplete && typeof electron_1.shell?.openExternal === 'function') {
+                void Promise.resolve(electron_1.shell.openExternal(session.verificationUriComplete)).catch(() => {
+                    /* 浏览器拉起失败时用户仍可从界面复制链接手动打开 */
+                });
+            }
+            return { success: true, session };
+        }
+        catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    electron_1.ipcMain.handle('hermes:plan-oauth-poll', async (event, rawInput) => {
+        try {
+            const mod = loadPlanOAuthMod();
+            if (!mod)
+                return { success: false, error: 'Plan OAuth 模块不可用。' };
+            const sessionId = typeof rawInput === 'string' ? rawInput.trim() : String(asRecord(rawInput).sessionId || '').trim();
+            if (!sessionId)
+                return { success: false, error: '缺少登录会话 ID。' };
+            const session = mod.getPlanOAuthSessionStatus(sessionId);
+            if (!session)
+                return { success: false, error: '登录会话不存在或已失效。' };
+            if (session.status === 'success') {
+                const status = buildStatusResponse(dataDir);
+                const liveRefresh = await refreshLiveAntigravityModels(event?.sender);
+                return {
+                    success: true,
+                    session,
+                    oauth: mod.getPlanOAuthPublicStatus(dataDir, session.providerId),
+                    providers: (0, configWriter_1.listProviderStates)(dataDir),
+                    status,
+                    liveRefresh,
+                };
+            }
+            return { success: true, session };
+        }
+        catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    electron_1.ipcMain.handle('hermes:plan-oauth-cancel', async (_event, rawInput) => {
+        try {
+            const mod = loadPlanOAuthMod();
+            if (!mod)
+                return { success: false, error: 'Plan OAuth 模块不可用。' };
+            const sessionId = typeof rawInput === 'string' ? rawInput.trim() : String(asRecord(rawInput).sessionId || '').trim();
+            if (sessionId)
+                mod.cancelPlanOAuthSession(sessionId);
+            return { success: true };
+        }
+        catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    electron_1.ipcMain.handle('hermes:plan-oauth-logout', async (event, rawInput) => {
+        try {
+            const mod = loadPlanOAuthMod();
+            if (!mod)
+                return { success: false, error: 'Plan OAuth 模块不可用。' };
+            const providerId = typeof rawInput === 'string' ? rawInput.trim() : String(asRecord(rawInput).providerId || '').trim();
+            if (!providerId)
+                return { success: false, error: '缺少提供方标识 providerId。' };
+            mod.logoutPlanOAuth(dataDir, providerId);
+            const status = buildStatusResponse(dataDir);
+            const liveRefresh = await refreshLiveAntigravityModels(event?.sender);
+            return {
+                success: true,
+                oauth: mod.getPlanOAuthPublicStatus(dataDir, providerId),
                 providers: (0, configWriter_1.listProviderStates)(dataDir),
                 status,
                 liveRefresh,

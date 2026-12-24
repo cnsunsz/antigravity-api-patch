@@ -23,7 +23,7 @@
 </div>
 
 > [!NOTE]
-> **原项目声明**：本项目基于 [Luofeng-Cloud/antigravity-api-patch](https://github.com/Luofeng-Cloud/antigravity-api-patch)（Apache-2.0 协议）进行二次开发与长期维护，版本号采用 **`v<Antigravity版本>.<迭代号>`** 格式（当前对齐官方 **`2.43.1`**，迭代版 **`v2.43.1.2`**）。
+> **原项目声明**：本项目基于 [Luofeng-Cloud/antigravity-api-patch](https://github.com/Luofeng-Cloud/antigravity-api-patch)（Apache-2.0 协议）进行二次开发与长期维护，版本号采用 **`v<Antigravity版本>.<迭代号>`** 格式（当前对齐官方 **`2.43.1`**，迭代版 **`v2.43.1.3`**）。
 
 ---
 
@@ -39,12 +39,16 @@
   - **全协议原生隧道**：内置 HTTP/HTTPS `CONNECT`（含 Basic Auth）、SOCKS5/SOCKS5h（域名始终远端 DNS 解析，根治 DNS 污染）与 SOCKS4a；支持多级 PAC 候选故障转移，以及纯 SOCKS5 本地端口被误填为无前缀代理地址时的自动降级。
   - **全量接入**：已覆盖 `proxy.ts`、`cloudCodeRouting.ts`、`customRequest.ts`、`modelDiscovery.ts` 全部 8 处外部出站请求。
 
-### 2. xAI SuperGrok / X Premium+ 会员 OAuth 免密钥登录
-- **源码**：[`api_model_integration/src/hermes/xaiOAuth.ts`](api_model_integration/src/hermes/xaiOAuth.ts)
-- **功能详情**：
-  - 在「设置 → 模型与用量 → 第三方模型接入 → 提供方与密钥」中内置 **`xAI Grok 会员 (SuperGrok)`（`xai-oauth`）** 节点，无需额外购买按量付费 API Key。
-  - 采用官方 `https://auth.x.ai` OIDC + RFC 8628 Device Code 流程：点击「一键登录 xAI 会员」自动打开浏览器授权页并在卡片内显示可复制授权码，确认后自动保存令牌并触发 Grok 模型自动发现。
-  - 自动路由至 `https://cli-chat-proxy.grok.com/v1` 并注入必需的 5 个 Grok Build 请求头（避免 HTTP 426）；内置单飞刷新锁（防并发消耗单次轮换 `refresh_token`）、JWT 到期前自动续期与 HTTP 401 自动强刷重试；兼容读取 `~/.hermes/auth.json` 中的已有登录凭据。
+### 2. 各大 AI 官方 Plan / 会员 OAuth 免密钥登录
+- **源码**：[`api_model_integration/src/hermes/xaiOAuth.ts`](api_model_integration/src/hermes/xaiOAuth.ts)、[`api_model_integration/src/hermes/planOAuth.ts`](api_model_integration/src/hermes/planOAuth.ts)
+- **覆盖范围**：
+  - **`xAI Grok 会员 (SuperGrok)`**（`xai-oauth`）：OIDC + Device Code 一键登录，自动路由 `cli-chat-proxy.grok.com` 并注入必需请求头。
+  - **`ChatGPT / Codex Plan (OAuth)`**（`openai-codex`）：OpenAI Device Code 登录，自动提取 JWT `ChatGPT-Account-ID` 与驻留区头，直连 `chatgpt.com/backend-api/codex`（兼容 `~/.codex/auth.json` 与 `~/.hermes/auth.json`）。
+  - **`MiniMax Coding Plan 国际 / 国内 (OAuth)`**（`minimax-oauth` / `minimax-oauth-cn`）：官方 User Code + PKCE S256 登录，Anthropic Messages Bearer 自动续期。
+  - **`Nous Portal (OAuth)`**（`nous`）：官方 Device Code 登录与推理域名白名单校验。
+  - **`OpenRouter` OAuth PKCE**：支持在「OpenRouter」密钥行一键「OAuth 获取 Key」，本地回环回调自动换取并写入 `OPENROUTER_API_KEY`。
+  - **`Qwen Portal (OAuth 兼容)`**（`qwen-oauth`）：兼容自动刷新本机已有 `~/.qwen/oauth_creds.json`（官方已于 2026-04-15 停用新 OAuth，新用户推荐 Alibaba Cloud Coding Plan）。
+- **安全与稳定性**：所有令牌原子保存在 `~/.gemini/antigravity/`（`0600` 权限），绝不向渲染层泄露明文；内置单飞刷新锁（防并发消耗单次轮换 `refresh_token`）与 HTTP 401 自动强刷重试。
 
 ### 3. 昼夜双态「贺岁新春」主题（宣纸绛红香槟金）
 - **源码**：[`theme-patch/core/theme.css`](api_model_integration/theme-patch/core/theme.css)、[`runtime.js`](api_model_integration/theme-patch/core/runtime.js)、[`daemon.mjs`](api_model_integration/theme-patch/core/daemon.mjs)
@@ -72,7 +76,7 @@
 | **本地回环代理网关** | 监听 `127.0.0.1:50999`，支持 OpenAI Chat、OpenAI Responses (`/v1/responses`)、Anthropic Messages、Gemini Native 四协议翻译；内置 Cloud Code 容错透传、`thoughtSignature`/Claude `thinking` 签名自愈与 Gemini Long Decode 续传 | [`src/proxy.ts`](api_model_integration/src/proxy.ts)<br>[`src/proxy/`](api_model_integration/src/proxy) |
 | **32 个预设与 5 档思考路由** | 零 Python 依赖 YAML / `.env` 原子配置；支持 `Low / Medium / High / XHigh / Max` 五档与原生 `Orchestrator / Executor` 角色；捕获 HTTP 400/422 与流内错误自动降级并记忆 7 天；配置修改免重启热刷新 | [`src/hermes/`](api_model_integration/src/hermes)<br>[`src/customIpc.ts`](api_model_integration/src/customIpc.ts) |
 | **内置浏览器网页翻译** | 隔离世界无损 DOM 翻译，地址栏原生 `G文` 图标、`Alt+T` 快捷键、Google 优先 + Bing 自动回退，AI 浏览器子代理接管时自动静默 | [`src/browserTranslate.ts`](api_model_integration/src/browserTranslate.ts) |
-| **主题、图标、汉化与实时指标** | 纯运行时 CDP 守护进程，提供全厂商 AI 品牌模型图标（28 家 Logo，模型选择器按钮/下拉菜单/Executor 子菜单全覆盖）、`贺岁新春` / `ios27` 液态玻璃 / `夏日暖橙` / `清透冰蓝` / `极夜炭灰` / `暗夜深蓝`；2,308 条 `2.43.1` 全量汉化词库（0ms 局内中英切换）与基于 `node:sqlite` 的 `tok/s / TTFT / 上下文水位 / 费用` 实时胶囊 | [`theme-patch/`](api_model_integration/theme-patch) |
+| **主题、图标、命名、汉化与实时指标** | 纯运行时 CDP 守护进程，提供全厂商 AI 品牌模型图标（28 家 Logo，模型选择器按钮/下拉菜单/Executor 子菜单全覆盖）与原生风格模型命名统一（重名自动保留来源标签），`贺岁新春` / `ios27` 液态玻璃 / `夏日暖橙` / `清透冰蓝` / `极夜炭灰` / `暗夜深蓝`；2,308 条 `2.43.1` 全量汉化词库（0ms 局内中英切换）与基于 `node:sqlite` 的 `tok/s / TTFT / 上下文水位 / 费用` 实时胶囊 | [`theme-patch/`](api_model_integration/theme-patch) |
 | **可逆安全部署** | 增量 AST 修补 `app.asar` 与 `language_server.exe`，原厂备份外置至 `~/.gemini/antigravity/patch-backups`，内置 `--check` 预检、`--restore` 回滚与防误删护栏 | [`scripts/deploy.mjs`](api_model_integration/scripts/deploy.mjs) |
 
 ---
@@ -129,7 +133,7 @@ node theme-patch/install.mjs install
 | :--- | :--- |
 | `hermes_models.yaml` | 第三方服务商、已启用模型、5 档思考等级与上下文窗口配置 |
 | `.env` | 各服务商 API 密钥（参考 [`.env.example`](.env.example)），仅存于本地 |
-| `xai_oauth.json` | xAI SuperGrok 会员 OAuth 访问与刷新令牌（`0600` 权限，自动轮换续期） |
+| `xai_oauth.json` / `plan_oauth.json` | xAI 与各大 AI 官方 Plan OAuth 访问与刷新令牌（`0600` 权限，自动轮换续期） |
 | `patch-update.json` | 记录本地源码目录与同步源仓库，供设置页「一键更新并重启」调用 |
 | `patch-backups/` | 外置原厂 `app.asar` 与 `language_server.exe` 校验备份 |
 | `theme-patch/user/` | 升级无损保留的主题偏好、自定义 CSS/JS 与词库覆盖 |
@@ -153,7 +157,7 @@ antigravity-api-patch/
 │   │   ├── desktop.ts                      # 运行时入口挂钩与 CDP 端口恢复
 │   │   ├── hermes/                         # 配置解析、模型发现、5 档思考路由与 xaiOAuth.ts
 │   │   ├── proxy/                          # outboundProxy.ts、多协议翻译器与路由容错
-│   │   └── __tests__/                      # 53 组 Vitest 单元与部署夹具测试（1,314 passed）
+│   │   └── __tests__/                      # 55 组 Vitest 单元与部署夹具测试（1,324 passed）
 │   ├── scripts/                            # deploy.mjs / self-update.mjs / doctor.mjs / audit-i18n.mjs 等
 │   ├── theme-patch/                        # 昼夜主题（含贺岁新春与 ios27）、汉化与 SQLite 实时指标守护
 │   └── dist/                               # 与 src/ 严格同步的预编译产物

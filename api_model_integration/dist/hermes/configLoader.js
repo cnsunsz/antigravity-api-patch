@@ -48,6 +48,7 @@ const path = __importStar(require("node:path"));
 const node_crypto_1 = require("node:crypto");
 const dotenv_1 = require("./dotenv");
 const xaiOAuth_1 = require("./xaiOAuth");
+const planOAuth_1 = require("./planOAuth");
 const providerRegistry_1 = require("./providerRegistry");
 const yamlParser_1 = require("./yamlParser");
 const geminiNativeAdapter_1 = require("./geminiNativeAdapter");
@@ -130,6 +131,7 @@ function computeConfigFilesSignature(resolvedDir) {
         singleFileStatSignature(path.join(resolvedDir, '.env')),
         singleFileStatSignature(path.join(resolvedDir, 'provider_models_cache.json')),
         singleFileStatSignature(path.join(resolvedDir, 'xai_oauth.json')),
+        singleFileStatSignature(path.join(resolvedDir, 'plan_oauth.json')),
     ].join('|');
 }
 function readEnvWithTracking(key, dotEnv, touchedEnv) {
@@ -190,6 +192,14 @@ function resolveCredential(dataDirectory, providerId, entry, dotEnv, touchedEnv)
     if (providerId === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID) {
         const stored = (0, xaiOAuth_1.readXaiOAuthStoredState)(dataDirectory).state;
         const oauthAccess = stored?.tokens.access_token?.trim() || '';
+        return {
+            apiKey: oauthAccess,
+            ...(baseUrlOverride ? { baseUrlOverride } : stored?.base_url ? { baseUrlOverride: stored.base_url } : {}),
+        };
+    }
+    if ((0, planOAuth_1.isPlanOAuthProviderId)(providerId)) {
+        const stored = (0, planOAuth_1.readPlanOAuthEntry)(dataDirectory, providerId).entry;
+        const oauthAccess = stored?.access_token?.trim() || '';
         return {
             apiKey: oauthAccess,
             ...(baseUrlOverride ? { baseUrlOverride } : stored?.base_url ? { baseUrlOverride: stored.base_url } : {}),

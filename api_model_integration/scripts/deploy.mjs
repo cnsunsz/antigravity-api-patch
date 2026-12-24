@@ -29,6 +29,7 @@ export const REQUIRED_BUILD_FILES = [
   'hermes/geminiNativeAdapter.js',
   'hermes/anthropicAdapter.js',
   'hermes/xaiOAuth.js',
+  'hermes/planOAuth.js',
   'hermes/configLoader.js',
   'hermes/modelDiscovery.js',
   'hermes/configWriter.js',

@@ -27,6 +27,7 @@ function mountRuntime(html: string) {
   runInContext(runtimeSource, ctx);
   const patchCtx = dom.window.__AG_PATCH_CTX__ as {
     detectAiBrand: (text: string) => string | null;
+    formatNativeModelDisplayName: (text: string, opts?: { preserveTag?: boolean }) => string;
     syncAllModelBrandLogos: (root?: Document | Element) => void;
   };
   return { dom, patchCtx };
@@ -130,5 +131,40 @@ describe('model selector AI brand logos', () => {
     // 非模型菜单不会被误注入
     const titleMenu = dom.window.document.querySelector('[data-testid="title-menu-bar"]')!;
     expect(titleMenu.querySelector('[data-ag-model-logo]')).toBeNull();
+  });
+
+  it('unifies model display names to native style, disambiguates duplicates, and restores on cleanup', () => {
+    const { dom, patchCtx } = mountRuntime(`
+      <button data-testid="model-selector-trigger" data-model-label="grok-4.7 (xAI会员) High">
+        <span data-testid="model-selector-trigger-label">grok-4.7 (xAI会员) High</span>
+      </button>
+      <div data-testid="model-selector-panel" role="menu">
+        <div role="menuitem" data-model-label="mimo-v2.6-pro (MiMo) High"><span>mimo-v2.6-pro (MiMo) High</span></div>
+        <div role="menuitem" data-model-label="deepseek-v4 (DS) High"><span>deepseek-v4 (DS) High</span></div>
+        <div role="menuitem" data-model-label="deepseek-v4 (NIM) High"><span>deepseek-v4 (NIM) High</span></div>
+      </div>
+    `);
+    expect(patchCtx.formatNativeModelDisplayName('grok-4.7 (xAI会员) High')).toBe('Grok 4.7 High');
+    expect(patchCtx.formatNativeModelDisplayName('gpt-5.2-codex (Codex) (High)')).toBe('GPT-5.2 Codex High');
+
+    const triggerLabel = dom.window.document.querySelector('[data-testid="model-selector-trigger-label"]')!;
+    expect(triggerLabel.textContent).toBe('Grok 4.7 High');
+
+    const panel = dom.window.document.querySelector('[data-testid="model-selector-panel"]')!;
+    expect(panel.querySelector('[data-model-label="mimo-v2.6-pro (MiMo) High"]')?.textContent?.trim()).toBe(
+      'MiMo V2.6 Pro High',
+    );
+    // 重名模型保留简短来源标签以区分渠道
+    expect(panel.querySelector('[data-model-label="deepseek-v4 (DS) High"]')?.textContent?.trim()).toBe(
+      'DeepSeek V4 (DS) High',
+    );
+    expect(panel.querySelector('[data-model-label="deepseek-v4 (NIM) High"]')?.textContent?.trim()).toBe(
+      'DeepSeek V4 (NIM) High',
+    );
+
+    // 卸载清理后恢复原始显示文本
+    const fns = (dom.window as unknown as { __ag_cleanup_fns: Array<() => void> }).__ag_cleanup_fns;
+    for (const fn of fns.splice(0)) fn();
+    expect(triggerLabel.textContent).toBe('grok-4.7 (xAI会员) High');
   });
 });

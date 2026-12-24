@@ -43,6 +43,13 @@ import {
   readXaiOAuthStoredState,
   XAI_OAUTH_PROVIDER_ID,
 } from './xaiOAuth';
+import {
+  formatPlanOAuthMaskedHint,
+  getPlanOAuthHeadersFor,
+  getPlanOAuthPublicStatus,
+  isPlanOAuthProviderId,
+  readPlanOAuthEntry,
+} from './planOAuth';
 import { configureReasoningPolicyStorage, getProviderEffortRouteMap, type EffortRoutePreview } from './reasoningPolicy';
 
 export type LogicalThinkingMode = 'multi' | 'fixed' | 'off';
@@ -689,13 +696,20 @@ function buildStateFromEntry(
     resolvedUrl.replace(/\/+$/, '').toLowerCase() !== defaultBaseUrl.replace(/\/+$/, '').toLowerCase(),
   );
 
-  const oauthStatus = providerId === XAI_OAUTH_PROVIDER_ID ? getXaiOAuthPublicStatus(dataDirectory) : undefined;
-  const effectiveHasKey = oauthStatus ? oauthStatus.authenticated : Boolean(secret);
-  const effectiveMaskedKey = oauthStatus
-    ? oauthStatus.authenticated
-      ? oauthStatus.email || oauthStatus.name || oauthStatus.maskedToken || '已登录 xAI 会员'
+  const xaiOauthStatus = providerId === XAI_OAUTH_PROVIDER_ID ? getXaiOAuthPublicStatus(dataDirectory) : undefined;
+  const planOauthStatus = isPlanOAuthProviderId(providerId) ? getPlanOAuthPublicStatus(dataDirectory, providerId) : undefined;
+  const effectiveHasKey = xaiOauthStatus
+    ? xaiOauthStatus.authenticated
+    : planOauthStatus
+      ? planOauthStatus.authenticated
+      : Boolean(secret);
+  const effectiveMaskedKey = xaiOauthStatus
+    ? xaiOauthStatus.authenticated
+      ? xaiOauthStatus.email || xaiOauthStatus.name || xaiOauthStatus.maskedToken || '已登录 xAI 会员'
       : ''
-    : maskSecret(secret);
+    : planOauthStatus
+      ? formatPlanOAuthMaskedHint(dataDirectory, providerId)
+      : maskSecret(secret);
 
   return {
     scopeKey,
@@ -767,17 +781,26 @@ export function listProviderStates(dataDirectory: string): ProviderUiState[] {
         ? getEnvPreferDotEnv(preset.baseUrlEnvVar, dotEnv)
         : '';
     const effectiveUrl = envBase || preset.defaultBaseUrl;
-    const oauthStatus = preset.id === XAI_OAUTH_PROVIDER_ID ? getXaiOAuthPublicStatus(dataDirectory) : undefined;
+    const xaiOauthStatus = preset.id === XAI_OAUTH_PROVIDER_ID ? getXaiOAuthPublicStatus(dataDirectory) : undefined;
+    const planOauthStatus = isPlanOAuthProviderId(preset.id) ? getPlanOAuthPublicStatus(dataDirectory, preset.id) : undefined;
     const effectiveSecret =
       preset.id === XAI_OAUTH_PROVIDER_ID
         ? readXaiOAuthStoredState(dataDirectory).state?.tokens.access_token || ''
-        : secret;
-    const effectiveHasKey = oauthStatus ? oauthStatus.authenticated : Boolean(effectiveSecret);
-    const effectiveMaskedKey = oauthStatus
-      ? oauthStatus.authenticated
-        ? oauthStatus.email || oauthStatus.name || oauthStatus.maskedToken || '已登录 xAI 会员'
+        : isPlanOAuthProviderId(preset.id)
+          ? readPlanOAuthEntry(dataDirectory, preset.id).entry?.access_token || ''
+          : secret;
+    const effectiveHasKey = xaiOauthStatus
+      ? xaiOauthStatus.authenticated
+      : planOauthStatus
+        ? planOauthStatus.authenticated
+        : Boolean(effectiveSecret);
+    const effectiveMaskedKey = xaiOauthStatus
+      ? xaiOauthStatus.authenticated
+        ? xaiOauthStatus.email || xaiOauthStatus.name || xaiOauthStatus.maskedToken || '已登录 xAI 会员'
         : ''
-      : maskSecret(effectiveSecret);
+      : planOauthStatus
+        ? formatPlanOAuthMaskedHint(dataDirectory, preset.id)
+        : maskSecret(effectiveSecret);
     const cache = effectiveUrl
       ? readDiscoveryCache(dataDirectory, preset.id, effectiveUrl, effectiveSecret)
       : undefined;
@@ -852,17 +875,21 @@ export function resolveProviderSecretForDiscovery(
     preset?.apiMode ||
     'chat_completions';
 
-  const mergedHeaders = {
-    ...(preset?.defaultHeaders || {}),
-    ...(providerId === XAI_OAUTH_PROVIDER_ID ? getXaiGrokProxyHeadersFor(baseUrl) : {}),
-    ...(entry ? pickStringRecord(entry.extra_headers ?? entry.extraHeaders) || {} : {}),
-  };
-  const allowUnauthorized = Boolean(entry && (entry.allow_unauthorized === true || entry.allowUnauthorized === true));
+  const resolvedPlanEntry = isPlanOAuthProviderId(providerId)
+    ? readPlanOAuthEntry(dataDirectory, providerId).entry
+    : null;
   const resolvedApiKey =
     secret ||
     (providerId === XAI_OAUTH_PROVIDER_ID
       ? readXaiOAuthStoredState(dataDirectory).state?.tokens.access_token || ''
-      : '');
+      : resolvedPlanEntry?.access_token || '');
+  const mergedHeaders = {
+    ...(preset?.defaultHeaders || {}),
+    ...(providerId === XAI_OAUTH_PROVIDER_ID ? getXaiGrokProxyHeadersFor(baseUrl) : {}),
+    ...(resolvedPlanEntry ? getPlanOAuthHeadersFor(providerId, resolvedPlanEntry.access_token) : {}),
+    ...(entry ? pickStringRecord(entry.extra_headers ?? entry.extraHeaders) || {} : {}),
+  };
+  const allowUnauthorized = Boolean(entry && (entry.allow_unauthorized === true || entry.allowUnauthorized === true));
 
   return {
     providerId,

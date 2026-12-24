@@ -3306,7 +3306,7 @@
         if (iconNode) left.appendChild(iconNode);
         const nameEl = document.createElement('span');
         nameEl.className = 'min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap text-sm text-left';
-        nameEl.textContent = r.label;
+        nameEl.textContent = formatNativeModelDisplayName(r.label);
         left.appendChild(nameEl);
         item.appendChild(left);
 
@@ -3770,6 +3770,227 @@
     return null;
   }
 
+  // === 模型选择器命名与原版统一格式化（纯视觉无损，保留 data-model-label 供品牌图标与 React 状态使用） ===
+  const NATIVE_TOKEN_CASING = {
+    gpt: 'GPT',
+    o1: 'o1',
+    o3: 'o3',
+    o4: 'o4',
+    codex: 'Codex',
+    chatgpt: 'ChatGPT',
+    claude: 'Claude',
+    opus: 'Opus',
+    sonnet: 'Sonnet',
+    haiku: 'Haiku',
+    fable: 'Fable',
+    gemini: 'Gemini',
+    argon: 'Argon',
+    carbon: 'Carbon',
+    neon: 'Neon',
+    hydrogen: 'Hydrogen',
+    helium: 'Helium',
+    grok: 'Grok',
+    xai: 'xAI',
+    deepseek: 'DeepSeek',
+    mimo: 'MiMo',
+    qwen: 'Qwen',
+    qwq: 'QwQ',
+    glm: 'GLM',
+    kimi: 'Kimi',
+    minimax: 'MiniMax',
+    nemotron: 'Nemotron',
+    llama: 'Llama',
+    mistral: 'Mistral',
+    mixtral: 'Mixtral',
+    pixtral: 'Pixtral',
+    step: 'Step',
+    stepfun: 'StepFun',
+    doubao: 'Doubao',
+    hunyuan: 'Hunyuan',
+    ernie: 'ERNIE',
+    baichuan: 'Baichuan',
+    yi: 'Yi',
+    hermes: 'Hermes',
+    nous: 'Nous',
+    gemma: 'Gemma',
+    pro: 'Pro',
+    flash: 'Flash',
+    mini: 'Mini',
+    nano: 'Nano',
+    lite: 'Lite',
+    ultra: 'Ultra',
+    ultraspeed: 'UltraSpeed',
+    highspeed: 'HighSpeed',
+    turbo: 'Turbo',
+    plus: 'Plus',
+    max: 'Max',
+    high: 'High',
+    medium: 'Medium',
+    low: 'Low',
+    xhigh: 'XHigh',
+    thinking: 'Thinking',
+    reasoner: 'Reasoner',
+    reasoning: 'Reasoning',
+    instruct: 'Instruct',
+    preview: 'Preview',
+    vision: 'Vision',
+    vl: 'VL',
+    coder: 'Coder',
+    code: 'Code',
+    seed: 'Seed',
+    large: 'Large',
+    small: 'Small',
+    fast: 'Fast',
+    auto: 'Auto',
+    latest: 'Latest',
+    maverick: 'Maverick',
+    scout: 'Scout',
+    lightning: 'Lightning',
+    command: 'Command',
+    sonar: 'Sonar',
+    oss: 'OSS',
+    it: 'IT',
+    fp8: 'FP8',
+    fp4: 'FP4',
+  };
+
+  const NATIVE_PROVIDER_TAG_RE =
+    /\s*[（(](?:xAI会员|xAI|MiMo|NIM|Ollama|Ollama-Local|LMStudio|Gemini|Vertex|OR|DS|Claude|OpenAI|Codex|ChatGPT|Qwen|Aliyun|Aliyun-CN|ZAI|Kimi|Kimi-CN|MiniMax|MiniMax-CN|Groq|Mistral|Together|FW|DI|HF|StepFun|Arcee|GMI|TokenHub|TokenPlan|Nous|local|Hermes)[）)]\s*/gi;
+  const NATIVE_EFFORT_PAREN_RE = /\s*[（(](low|medium|high|xhigh|max)(?:\s+thinking)?[）)]\s*$/i;
+  const NATIVE_EFFORT_MAP = {
+    low: 'Low',
+    medium: 'Medium',
+    high: 'High',
+    xhigh: 'XHigh',
+    max: 'Max',
+  };
+
+  function formatNativeModelToken(token) {
+    if (!token) return '';
+    const lower = token.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(NATIVE_TOKEN_CASING, lower)) {
+      return NATIVE_TOKEN_CASING[lower];
+    }
+    if (/^[vmkr]\d+(?:\.\d+)?$/i.test(token)) return token.toUpperCase();
+    if (/^a?\d+(?:\.\d+)?[bkmo]$/i.test(token)) return token.toUpperCase();
+    if (/^\d+(?:\.\d+)?$/.test(token)) return token;
+    if (/^[a-z0-9]+$/i.test(token)) {
+      return token.charAt(0).toUpperCase() + token.slice(1).toLowerCase();
+    }
+    return token;
+  }
+
+  function formatNativeModelDisplayName(rawLabel, opts) {
+    let text = String(rawLabel || '').replace(/\s+/g, ' ').trim();
+    if (!text) return '';
+    const preserveTag = Boolean(opts && opts.preserveTag);
+
+    let effortSuffix = '';
+    const effortParenMatch = text.match(NATIVE_EFFORT_PAREN_RE);
+    if (effortParenMatch) {
+      effortSuffix = NATIVE_EFFORT_MAP[effortParenMatch[1].toLowerCase()] || effortParenMatch[1];
+      text = text.slice(0, effortParenMatch.index).trim();
+    } else {
+      const trailingWordMatch = text.match(/\s+(low|medium|high|xhigh|max)$/i);
+      if (trailingWordMatch) {
+        effortSuffix = NATIVE_EFFORT_MAP[trailingWordMatch[1].toLowerCase()] || trailingWordMatch[1];
+        text = text.slice(0, trailingWordMatch.index).trim();
+      }
+    }
+
+    let preservedTag = '';
+    if (preserveTag) {
+      const tagMatch = text.match(NATIVE_PROVIDER_TAG_RE);
+      if (tagMatch) preservedTag = tagMatch[0].trim();
+    }
+    text = text.replace(NATIVE_PROVIDER_TAG_RE, ' ').replace(/\s+/g, ' ').trim();
+
+    if (text.includes('/') && !/\s/.test(text)) {
+      const tail = text.split('/').pop();
+      if (tail && tail.trim()) text = tail.trim();
+    }
+
+    const isAlreadyPretty =
+      !/[-_]/.test(text) &&
+      /[A-Z]/.test(text) &&
+      !/\b(?:glm|qwen|mimo|deepseek|grok|minimax|nemotron|kimi)\b/.test(text);
+
+    let prettyBase = text;
+    if (!isAlreadyPretty) {
+      prettyBase = text
+        .replace(/^claude-(opus|sonnet|haiku|fable)-(\d+)-(\d+)(?=$|[-_\s])/i, 'Claude $1 $2.$3')
+        .replace(/^(gpt|glm|step)-(\d+(?:\.\d+)?)(?=$|[-_\s])/i, (_m, p, ver) => {
+          const cap = NATIVE_TOKEN_CASING[p.toLowerCase()] || p;
+          return cap + '-' + ver;
+        })
+        .replace(/^(qwen)(\d+(?:\.\d+)?)/i, 'Qwen $2')
+        .replace(/_/g, '-')
+        .split(/\s+/)
+        .map((word) => {
+          if (/^(?:GPT|GLM|Step)-\d+(?:\.\d+)?$/.test(word)) return word;
+          return word
+            .split('-')
+            .filter(Boolean)
+            .map(formatNativeModelToken)
+            .join(' ');
+        })
+        .join(' ')
+        .replace(/\b(GPT|GLM|Step)\s+(\d+(?:\.\d+)?)\b/g, '$1-$2')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    const parts = [prettyBase];
+    if (preservedTag) parts.push(preservedTag);
+    if (effortSuffix) parts.push(effortSuffix);
+    return parts.join(' ').trim();
+  }
+
+  function findFirstModelLabelTextNode(el) {
+    if (!el || !el.childNodes) return null;
+    for (let i = 0; i < el.childNodes.length; i++) {
+      const node = el.childNodes[i];
+      if (node.nodeType === 3 && node.nodeValue && node.nodeValue.trim()) {
+        return node;
+      }
+      if (node.nodeType === 1) {
+        if (node.hasAttribute('data-ag-model-logo') || node.tagName === 'SVG' || node.tagName === 'IMG') {
+          continue;
+        }
+        const nested = findFirstModelLabelTextNode(node);
+        if (nested) return nested;
+      }
+    }
+    return null;
+  }
+
+  function applyUnifiedModelTextNode(container, originalText, preserveTag) {
+    if (!container || !originalText || NON_MODEL_MENU_LABEL_RE.test(originalText)) return;
+    const textNode = findFirstModelLabelTextNode(container);
+    if (!textNode || !textNode.parentElement) return;
+    const parent = textNode.parentElement;
+    const lastFormatted = parent.getAttribute('data-ag-formatted-label');
+    const curVal = textNode.nodeValue || '';
+    // 若 React 复用了同一个节点并写入了新模型文本，刷新原始缓存
+    if (lastFormatted !== null && curVal !== lastFormatted) {
+      parent.setAttribute('data-ag-orig-label', curVal);
+    }
+    const raw = parent.getAttribute('data-ag-orig-label') || originalText;
+    const formatted = formatNativeModelDisplayName(raw, { preserveTag });
+    if (!formatted || formatted === raw) {
+      parent.removeAttribute('data-ag-formatted-label');
+      parent.removeAttribute('data-ag-orig-label');
+      return;
+    }
+    if (!parent.hasAttribute('data-ag-orig-label')) {
+      parent.setAttribute('data-ag-orig-label', curVal);
+    }
+    if (textNode.nodeValue !== formatted) {
+      textNode.nodeValue = formatted;
+    }
+    parent.setAttribute('data-ag-formatted-label', formatted);
+  }
+
   let aiBrandSvgSeq = 0;
   function createAiBrandIconNode(brandId, sizePx) {
     const id = AI_BRAND_SVG_INNER[brandId] ? brandId : 'generic';
@@ -3799,9 +4020,12 @@
 
   function syncTriggerBrandLogo(trigger) {
     if (!trigger || trigger.nodeType !== 1) return;
+    const labelEl = trigger.querySelector('[data-testid="model-selector-trigger-label"]');
+    const origLabelAttr = labelEl ? labelEl.getAttribute('data-ag-orig-label') : '';
     const label = String(
       trigger.getAttribute('data-model-label') ||
-        (trigger.querySelector('[data-testid="model-selector-trigger-label"]') || {}).textContent ||
+        origLabelAttr ||
+        (labelEl || {}).textContent ||
         trigger.textContent ||
         ''
     ).trim();
@@ -3810,6 +4034,10 @@
     const nativeIcon = trigger.querySelector(
       ':scope > [data-testid="model-selector-icon"], :scope > img[data-icon]'
     );
+
+    if (labelEl) {
+      applyUnifiedModelTextNode(labelEl, label, false);
+    }
 
     if (!brand) {
       if (existingLogo) existingLogo.remove();
@@ -3844,7 +4072,6 @@
     }
     if (existingLogo) existingLogo.remove();
     const logoNode = createAiBrandIconNode(brand, 14);
-    const labelEl = trigger.querySelector('[data-testid="model-selector-trigger-label"]');
     if (labelEl) {
       trigger.insertBefore(logoNode, labelEl);
     } else if (nativeIcon) {
@@ -3944,7 +4171,46 @@
         const items = panel.querySelectorAll(
           '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [data-model-label]'
         );
-        for (let j = 0; j < items.length; j++) syncMenuItemBrandLogo(items[j]);
+        // 统计去标签后是否出现重名，重名时保留简短来源标签以区分不同渠道
+        const cleanCounts = Object.create(null);
+        for (let j = 0; j < items.length; j++) {
+          const it = items[j];
+          if (
+            it.hasAttribute('data-ag-executor-row') ||
+            it.hasAttribute('data-ag-executor-option') ||
+            it.hasAttribute('data-ag-executor-family')
+          ) {
+            continue;
+          }
+          const testid = it.getAttribute('data-testid') || '';
+          if (testid === 'model-selector-orchestrator' || testid === 'model-selector-executor') continue;
+          const raw = String(it.getAttribute('data-model-label') || it.textContent || '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (!raw || NON_MODEL_MENU_LABEL_RE.test(raw)) continue;
+          const key = formatNativeModelDisplayName(raw, { preserveTag: false }).toLowerCase();
+          cleanCounts[key] = (cleanCounts[key] || 0) + 1;
+        }
+        for (let j = 0; j < items.length; j++) {
+          const it = items[j];
+          syncMenuItemBrandLogo(it);
+          if (
+            it.hasAttribute('data-ag-executor-row') ||
+            it.hasAttribute('data-ag-executor-option') ||
+            it.hasAttribute('data-ag-executor-family')
+          ) {
+            continue;
+          }
+          const testid = it.getAttribute('data-testid') || '';
+          if (testid === 'model-selector-orchestrator' || testid === 'model-selector-executor') continue;
+          const raw = String(it.getAttribute('data-model-label') || it.textContent || '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (!raw || NON_MODEL_MENU_LABEL_RE.test(raw)) continue;
+          const key = formatNativeModelDisplayName(raw, { preserveTag: false }).toLowerCase();
+          const contentWrap = it.querySelector(':scope > span') || it;
+          applyUnifiedModelTextNode(contentWrap, raw, cleanCounts[key] > 1);
+        }
       }
     } catch (e) {}
   }
@@ -4041,6 +4307,15 @@
       document.querySelectorAll('[data-ag-logo-replaced="1"]').forEach((el) => {
         el.style.removeProperty('display');
         el.removeAttribute('data-ag-logo-replaced');
+      });
+      document.querySelectorAll('[data-ag-orig-label]').forEach((el) => {
+        const orig = el.getAttribute('data-ag-orig-label');
+        if (orig !== null) {
+          const tn = findFirstModelLabelTextNode(el);
+          if (tn) tn.nodeValue = orig;
+        }
+        el.removeAttribute('data-ag-orig-label');
+        el.removeAttribute('data-ag-formatted-label');
       });
     } catch (e) {}
   });
@@ -5219,6 +5494,7 @@
     syncExecutorMenuRows,
     syncAllModelBrandLogos,
     detectAiBrand,
+    formatNativeModelDisplayName,
     _executorMenu: {
       formatExecutorOptionParts,
       formatExecutorOptionLabel,

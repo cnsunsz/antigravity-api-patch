@@ -247,6 +247,40 @@ const hermesAPI = {
     liveRefresh?: LiveRefreshUiResult;
     error?: string;
   }> => ipcRenderer.invoke('hermes:xai-oauth-logout'),
+  planOAuthStatus: (
+    providerId: string,
+  ): Promise<{ success: boolean; oauth?: XaiOAuthPublicStatusUi & { note?: string }; error?: string }> =>
+    ipcRenderer.invoke('hermes:plan-oauth-status', { providerId }),
+  planOAuthStart: (
+    providerId: string,
+  ): Promise<{
+    success: boolean;
+    session?: XaiOAuthDeviceSessionUi & { providerId?: string; flow?: 'device_code' | 'pkce_browser' };
+    error?: string;
+  }> => ipcRenderer.invoke('hermes:plan-oauth-start', { providerId }),
+  planOAuthPoll: (
+    sessionId: string,
+  ): Promise<{
+    success: boolean;
+    session?: XaiOAuthDeviceSessionUi & { providerId?: string; flow?: 'device_code' | 'pkce_browser' };
+    oauth?: XaiOAuthPublicStatusUi & { note?: string };
+    providers?: ProviderUiState[];
+    status?: HermesStatusResult;
+    liveRefresh?: LiveRefreshUiResult;
+    error?: string;
+  }> => ipcRenderer.invoke('hermes:plan-oauth-poll', { sessionId }),
+  planOAuthCancel: (sessionId: string): Promise<{ success: boolean; error?: string }> =>
+    ipcRenderer.invoke('hermes:plan-oauth-cancel', { sessionId }),
+  planOAuthLogout: (
+    providerId: string,
+  ): Promise<{
+    success: boolean;
+    oauth?: XaiOAuthPublicStatusUi & { note?: string };
+    providers?: ProviderUiState[];
+    status?: HermesStatusResult;
+    liveRefresh?: LiveRefreshUiResult;
+    error?: string;
+  }> => ipcRenderer.invoke('hermes:plan-oauth-logout', { providerId }),
   checkPatchUpdate: (force = false): Promise<PatchUpdateCheckUi> =>
     ipcRenderer.invoke('hermes:check-patch-update', { force }),
   applyPatchUpdate: (payload: {
@@ -1636,10 +1670,14 @@ window.addEventListener('DOMContentLoaded', () => {
       if (p.selectedModels.length > 0) {
         left.append(element('span', 'agy-badge agy-badge-blue', `已选 ${p.selectedModels.length}`));
       }
+      const PLAN_OAUTH_IDS = new Set(['openai-codex', 'minimax-oauth', 'minimax-oauth-cn', 'nous', 'qwen-oauth']);
+      const isPlanOAuth = PLAN_OAUTH_IDS.has(p.providerId);
       if (p.isCustom) {
         left.append(element('span', 'agy-badge', '自定义'));
       } else if (p.providerId === 'xai-oauth') {
         left.append(element('span', 'agy-badge agy-badge-gold', '会员 OAuth'));
+      } else if (isPlanOAuth) {
+        left.append(element('span', 'agy-badge agy-badge-gold', p.providerId === 'qwen-oauth' ? 'OAuth 兼容' : 'Plan OAuth'));
       } else if (!p.keyRequired) {
         left.append(element('span', 'agy-badge', '本地'));
       }
@@ -1647,7 +1685,9 @@ window.addEventListener('DOMContentLoaded', () => {
       const rightHint =
         p.providerId === 'xai-oauth'
           ? p.maskedKey || '点击一键登录 xAI 会员'
-          : p.maskedKey || (p.keyRequired ? `粘贴 ${p.name} 密钥` : '免密钥 / 本地');
+          : isPlanOAuth
+            ? p.maskedKey || (p.providerId === 'qwen-oauth' ? '兼容本地 CLI 凭据' : `点击一键登录 ${p.name.replace(/\s*\(OAuth.*\)$/i, '')}`)
+            : p.maskedKey || (p.keyRequired ? `粘贴 ${p.name} 密钥` : '免密钥 / 本地');
       const right = element('span', 'agy-muted', `${rightHint} ${isExpanded ? '▲' : '▼'}`);
       head.append(left, right);
       head.addEventListener('click', () => {
@@ -1929,7 +1969,190 @@ window.addEventListener('DOMContentLoaded', () => {
           oauthBox.append(oauthStatusLine, oauthBtnRow, oauthSessionArea);
           urlField.append(urlInput);
           body.append(oauthBox, urlField);
+        } else if (isPlanOAuth) {
+          const shortPlanName = p.name.replace(/\s*\(OAuth.*\)$/i, '');
+          const planBox = element('div', 'agy-oauth-box');
+          planBox.setAttribute('data-role', 'plan-oauth-panel');
+          planBox.setAttribute('data-provider-id', p.providerId);
+          const planStatusLine = element(
+            'div',
+            'agy-inline',
+            p.hasApiKey
+              ? `已登录 ${shortPlanName}：${p.maskedKey || 'Plan 授权有效'}`
+              : p.providerId === 'qwen-oauth'
+                ? '未检测到本机 ~/.qwen/oauth_creds.json（Qwen 官方已停用新 OAuth，推荐改用 Alibaba Cloud Coding Plan）'
+                : `未登录 ${shortPlanName}（使用官方订阅 Plan 额度，无需手工填写 API Key）`,
+          );
+          const planSessionArea = element('div', 'agy-inline');
+          const planBtnRow = element('div', 'agy-inline');
+          let pollTimer: number | null = null;
+          const stopPoll = () => {
+            if (pollTimer !== null) {
+              window.clearInterval(pollTimer);
+              pollTimer = null;
+            }
+          };
+
+          if (p.providerId !== 'qwen-oauth') {
+            const loginBtn = button(
+              p.hasApiKey ? `重新登录 ${shortPlanName}` : `一键登录 ${shortPlanName}`,
+              async () => {
+                stopPoll();
+                const started = await hermesAPI.planOAuthStart(p.providerId);
+                if (!started.success || !started.session) {
+                  setStatus(statusEl, started.error || `发起 ${shortPlanName} 登录失败`, true);
+                  return;
+                }
+                const sess = started.session;
+                planSessionArea.replaceChildren();
+                if (sess.userCode) {
+                  planSessionArea.append(element('span', 'agy-oauth-code', sess.userCode));
+                  planSessionArea.append(
+                    button('复制授权码', async () => {
+                      try {
+                        await navigator.clipboard?.writeText(sess.userCode || '');
+                        setStatus(statusEl, `已复制授权码 ${sess.userCode}，请在打开的浏览器中确认授权。`);
+                      } catch {
+                        setStatus(statusEl, `请手动输入授权码：${sess.userCode}`);
+                      }
+                    }),
+                  );
+                }
+                planSessionArea.append(
+                  button('取消登录', async () => {
+                    stopPoll();
+                    await hermesAPI.planOAuthCancel(sess.sessionId);
+                    planSessionArea.replaceChildren();
+                    setStatus(statusEl, `已取消本次 ${shortPlanName} 登录。`);
+                  }),
+                );
+                planSessionArea.append(
+                  element(
+                    'span',
+                    'agy-muted',
+                    `已自动打开授权页（${sess.verificationUri}），${sess.userCode ? '输入/核对授权码并确认' : '完成授权确认'}即可，正在等待...`,
+                  ),
+                );
+                setStatus(
+                  statusEl,
+                  sess.userCode
+                    ? `已发起 ${shortPlanName} 登录，授权码：${sess.userCode}（请在浏览器完成授权）`
+                    : `已打开 ${shortPlanName} 授权页，请在浏览器中完成授权。`,
+                );
+
+                pollTimer = window.setInterval(() => {
+                  void hermesAPI.planOAuthPoll(sess.sessionId).then(async (polled) => {
+                    if (!polled.success || !polled.session) {
+                      stopPoll();
+                      return;
+                    }
+                    if (polled.session.status === 'success') {
+                      stopPoll();
+                      planSessionArea.replaceChildren();
+                      if (polled.providers) providerList = polled.providers;
+                      if (polled.status) lastStatus = polled.status;
+                      triggerNativeModelRefresh(polled.liveRefresh);
+                      setStatus(statusEl, `${shortPlanName} 登录成功！正在自动识别可用模型...`);
+                      const discovery = await hermesAPI.discoverModels({
+                        scopeKey: p.scopeKey,
+                        isCustom: false,
+                        baseUrl: urlInput.value.trim() || p.baseUrl,
+                        forceRefresh: true,
+                      });
+                      discoveryByScope.set(p.scopeKey, discovery);
+                      if (discovery.providers) providerList = discovery.providers;
+                      updatePanelVisuals();
+                      if (discovery.success) {
+                        setStatus(
+                          statusEl,
+                          `${shortPlanName} 已登录，识别到 ${discovery.models?.length || 0} 个模型，勾选即可启用。`,
+                        );
+                      } else {
+                        setStatus(statusEl, `${shortPlanName} 已登录，可点击「识别所有模型」或手动添加模型 ID。`);
+                      }
+                    } else if (polled.session.status === 'error' || polled.session.status === 'cancelled') {
+                      stopPoll();
+                      planSessionArea.replaceChildren();
+                      setStatus(statusEl, polled.session.error || `${shortPlanName} 登录已终止`, true);
+                    }
+                  });
+                }, Math.max(1500, (sess.intervalSec || 3) * 1000));
+              },
+              statusEl,
+              true,
+            );
+            planBtnRow.append(loginBtn);
+          }
+
+          planBtnRow.append(discoverBtn);
+          if (p.hasApiKey) {
+            planBtnRow.append(
+              button(
+                '退出登录',
+                async () => {
+                  stopPoll();
+                  const res = await hermesAPI.planOAuthLogout(p.providerId);
+                  if (!res.success) {
+                    setStatus(statusEl, res.error || '退出登录失败', true);
+                    return;
+                  }
+                  if (res.providers) providerList = res.providers;
+                  if (res.status) lastStatus = res.status;
+                  triggerNativeModelRefresh(res.liveRefresh);
+                  updatePanelVisuals();
+                  setStatus(statusEl, formatStatusWithSync(`已退出 ${shortPlanName} 登录。`, res.liveRefresh));
+                },
+                statusEl,
+              ),
+            );
+          }
+          planBox.append(planStatusLine, planBtnRow, planSessionArea);
+          urlField.append(urlInput);
+          body.append(planBox, urlField);
         } else {
+          if (p.providerId === 'openrouter') {
+            let orPollTimer: number | null = null;
+            const orBtn = button(
+              'OAuth 获取 Key',
+              async () => {
+                if (orPollTimer !== null) {
+                  window.clearInterval(orPollTimer);
+                  orPollTimer = null;
+                }
+                const started = await hermesAPI.planOAuthStart('openrouter');
+                if (!started.success || !started.session) {
+                  setStatus(statusEl, started.error || '发起 OpenRouter OAuth 失败', true);
+                  return;
+                }
+                const sess = started.session;
+                setStatus(statusEl, '已打开 OpenRouter 授权页，同意后将自动换取并保存 OPENROUTER_API_KEY。');
+                orPollTimer = window.setInterval(() => {
+                  void hermesAPI.planOAuthPoll(sess.sessionId).then((polled) => {
+                    if (!polled.success || !polled.session) {
+                      if (orPollTimer !== null) window.clearInterval(orPollTimer);
+                      orPollTimer = null;
+                      return;
+                    }
+                    if (polled.session.status === 'success') {
+                      if (orPollTimer !== null) window.clearInterval(orPollTimer);
+                      orPollTimer = null;
+                      if (polled.providers) providerList = polled.providers;
+                      if (polled.status) lastStatus = polled.status;
+                      triggerNativeModelRefresh(polled.liveRefresh);
+                      updatePanelVisuals();
+                      setStatus(statusEl, formatStatusWithSync('OpenRouter OAuth 授权成功，已自动保存 API Key！', polled.liveRefresh));
+                    } else if (polled.session.status === 'error' || polled.session.status === 'cancelled') {
+                      if (orPollTimer !== null) window.clearInterval(orPollTimer);
+                      orPollTimer = null;
+                      setStatus(statusEl, polled.session.error || 'OpenRouter OAuth 已取消或失败', true);
+                    }
+                  });
+                }, 1500);
+              },
+              statusEl,
+            );
+            keyRow.append(orBtn);
+          }
           keyField.append(keyRow);
           if (cardModeSelect) {
             const urlRow = element('div', 'agy-inline');

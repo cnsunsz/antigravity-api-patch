@@ -298,6 +298,64 @@ export const HERMES_PROVIDERS: readonly HermesProviderDef[] = [
     },
     'xAI SuperGrok / X Premium+ 会员免密钥 OAuth 登录',
   ),
+  providerDef(
+    'openai-codex',
+    'ChatGPT / Codex Plan (OAuth)',
+    'https://chatgpt.com/backend-api/codex',
+    [],
+    'HERMES_CODEX_BASE_URL',
+    'codex_responses',
+    true,
+    undefined,
+    'OpenAI ChatGPT Plus / Pro / Codex 订阅计划一键 Device Code 登录（兼容 ~/.codex/auth.json）',
+    ['gpt-5.2-codex', 'gpt-5.1-codex-max', 'gpt-5.1-codex', 'gpt-5-codex', 'gpt-5'],
+  ),
+  providerDef(
+    'minimax-oauth',
+    'MiniMax Coding Plan (OAuth)',
+    'https://api.minimax.io/anthropic',
+    [],
+    'MINIMAX_OAUTH_BASE_URL',
+    'anthropic_messages',
+    true,
+    undefined,
+    'MiniMax Coding Plan 国际版一键 OAuth 登录（Anthropic Messages 协议）',
+    ['MiniMax-M3', 'MiniMax-M3.1-Flash', 'MiniMax-M2.5', 'MiniMax-M2.5-highspeed'],
+  ),
+  providerDef(
+    'minimax-oauth-cn',
+    'MiniMax Coding Plan 国内 (OAuth)',
+    'https://api.minimaxi.com/anthropic',
+    [],
+    'MINIMAX_OAUTH_CN_BASE_URL',
+    'anthropic_messages',
+    true,
+    undefined,
+    'MiniMax Coding Plan 国内版一键 OAuth 登录（Anthropic Messages 协议）',
+    ['MiniMax-M3', 'MiniMax-M3.1-Flash', 'MiniMax-M2.5', 'MiniMax-M2.5-highspeed'],
+  ),
+  providerDef(
+    'nous',
+    'Nous Portal (OAuth)',
+    'https://inference-api.nousresearch.com/v1',
+    [],
+    'NOUS_INFERENCE_BASE_URL',
+    'chat_completions',
+    true,
+    undefined,
+    'Nous Research Portal 订阅计划一键 Device Code 登录',
+  ),
+  providerDef(
+    'qwen-oauth',
+    'Qwen Portal (OAuth 兼容)',
+    'https://portal.qwen.ai/v1',
+    [],
+    'HERMES_QWEN_BASE_URL',
+    'chat_completions',
+    true,
+    undefined,
+    '兼容本机已有 ~/.qwen/oauth_creds.json 自动刷新（Qwen 官方已停用新 OAuth，新用户请用 Alibaba Cloud Coding Plan）',
+  ),
   providerDef('groq', 'Groq', 'https://api.groq.com/openai/v1', ['GROQ_API_KEY'], 'GROQ_BASE_URL', 'chat_completions', true, undefined, 'Groq LPU 极速推理'),
   providerDef('mistral', 'Mistral', 'https://api.mistral.ai/v1', ['MISTRAL_API_KEY'], 'MISTRAL_BASE_URL', 'chat_completions', true, undefined, 'Mistral AI 官方模型'),
   providerDef('together', 'Together AI', 'https://api.together.ai/v1', ['TOGETHER_API_KEY'], 'TOGETHER_BASE_URL', 'chat_completions', true, undefined, 'Together AI 开源模型云'),
@@ -513,6 +571,11 @@ export const SHORT_PROVIDER_TAGS: Record<string, string> = {
   'alibaba-coding-plan-cn': 'Aliyun-CN',
   xai: 'xAI',
   'xai-oauth': 'xAI会员',
+  'openai-codex': 'Codex',
+  'minimax-oauth': 'MiniMax',
+  'minimax-oauth-cn': 'MiniMax-CN',
+  nous: 'Nous',
+  'qwen-oauth': 'Qwen',
   zai: 'ZAI',
   'kimi-coding': 'Kimi',
   'kimi-coding-cn': 'Kimi-CN',
@@ -597,4 +660,186 @@ export function formatCompactModelDisplayName(opts: {
   const shortModel = compactModelName(opts.modelKey, opts.preserveNamespace);
   const tag = resolveShortProviderTag(opts);
   return tag ? `${shortModel} (${tag})` : shortModel;
+}
+
+const NATIVE_TOKEN_CASING: Record<string, string> = {
+  gpt: 'GPT',
+  o1: 'o1',
+  o3: 'o3',
+  o4: 'o4',
+  codex: 'Codex',
+  chatgpt: 'ChatGPT',
+  claude: 'Claude',
+  opus: 'Opus',
+  sonnet: 'Sonnet',
+  haiku: 'Haiku',
+  fable: 'Fable',
+  gemini: 'Gemini',
+  argon: 'Argon',
+  carbon: 'Carbon',
+  neon: 'Neon',
+  hydrogen: 'Hydrogen',
+  helium: 'Helium',
+  grok: 'Grok',
+  xai: 'xAI',
+  deepseek: 'DeepSeek',
+  mimo: 'MiMo',
+  qwen: 'Qwen',
+  qwq: 'QwQ',
+  glm: 'GLM',
+  kimi: 'Kimi',
+  minimax: 'MiniMax',
+  nemotron: 'Nemotron',
+  llama: 'Llama',
+  mistral: 'Mistral',
+  mixtral: 'Mixtral',
+  pixtral: 'Pixtral',
+  step: 'Step',
+  stepfun: 'StepFun',
+  doubao: 'Doubao',
+  hunyuan: 'Hunyuan',
+  ernie: 'ERNIE',
+  baichuan: 'Baichuan',
+  yi: 'Yi',
+  hermes: 'Hermes',
+  nous: 'Nous',
+  gemma: 'Gemma',
+  pro: 'Pro',
+  flash: 'Flash',
+  mini: 'Mini',
+  nano: 'Nano',
+  lite: 'Lite',
+  ultra: 'Ultra',
+  ultraspeed: 'UltraSpeed',
+  highspeed: 'HighSpeed',
+  turbo: 'Turbo',
+  plus: 'Plus',
+  max: 'Max',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+  xhigh: 'XHigh',
+  thinking: 'Thinking',
+  reasoner: 'Reasoner',
+  reasoning: 'Reasoning',
+  instruct: 'Instruct',
+  preview: 'Preview',
+  vision: 'Vision',
+  vl: 'VL',
+  coder: 'Coder',
+  code: 'Code',
+  seed: 'Seed',
+  large: 'Large',
+  small: 'Small',
+  fast: 'Fast',
+  auto: 'Auto',
+  latest: 'Latest',
+  maverick: 'Maverick',
+  scout: 'Scout',
+  lightning: 'Lightning',
+  command: 'Command',
+  sonar: 'Sonar',
+  oss: 'OSS',
+  it: 'IT',
+  fp8: 'FP8',
+  fp4: 'FP4',
+};
+
+const NATIVE_KNOWN_PROVIDER_TAG_RE =
+  /\s*[（(](?:xAI会员|xAI|MiMo|NIM|Ollama|Ollama-Local|LMStudio|Gemini|Vertex|OR|DS|Claude|OpenAI|Codex|ChatGPT|Qwen|Aliyun|Aliyun-CN|ZAI|Kimi|Kimi-CN|MiniMax|MiniMax-CN|Groq|Mistral|Together|FW|DI|HF|StepFun|Arcee|GMI|TokenHub|TokenPlan|Nous|local|Hermes)[）)]\s*/gi;
+
+const NATIVE_EFFORT_PAREN_RE = /\s*[（(](low|medium|high|xhigh|max)(?:\s+thinking)?[）)]\s*$/i;
+const NATIVE_EFFORT_WORD_MAP: Record<string, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  xhigh: 'XHigh',
+  max: 'Max',
+};
+
+function formatNativeModelToken(token: string): string {
+  if (!token) return '';
+  const lower = token.toLowerCase();
+  if (NATIVE_TOKEN_CASING[lower]) return NATIVE_TOKEN_CASING[lower];
+  // e.g. v2.6 -> V2.6, v4 -> V4, m3.1 -> M3.1, k2.5 -> K2.5, r1 -> R1
+  if (/^[vmkr]\d+(?:\.\d+)?$/i.test(token)) return token.toUpperCase();
+  // e.g. 235b / 70b / 8b / a22b / 4o -> uppercase suffix
+  if (/^a?\d+(?:\.\d+)?[bkmo]$/i.test(token)) return token.toUpperCase();
+  if (/^\d+(?:\.\d+)?$/.test(token)) return token;
+  if (/^[a-z0-9]+$/i.test(token)) {
+    return token.charAt(0).toUpperCase() + token.slice(1).toLowerCase();
+  }
+  return token;
+}
+
+/**
+ * 将第三方原始模型标签格式化为与 Antigravity 原生一致的标题风格：
+ * 例如：`grok-4.7 (xAI会员) High` → `Grok 4.7 High`，`mimo-v2.6-pro (MiMo) (High)` → `MiMo V2.6 Pro High`。
+ */
+export function formatNativeModelDisplayName(
+  rawLabel: string,
+  options: { preserveTag?: boolean } = {},
+): string {
+  let text = String(rawLabel || '').replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+
+  let effortSuffix = '';
+  const effortParenMatch = text.match(NATIVE_EFFORT_PAREN_RE);
+  if (effortParenMatch) {
+    effortSuffix = NATIVE_EFFORT_WORD_MAP[effortParenMatch[1].toLowerCase()] || effortParenMatch[1];
+    text = text.slice(0, effortParenMatch.index).trim();
+  } else {
+    const trailingWordMatch = text.match(/\s+(low|medium|high|xhigh|max)$/i);
+    if (trailingWordMatch) {
+      effortSuffix = NATIVE_EFFORT_WORD_MAP[trailingWordMatch[1].toLowerCase()] || trailingWordMatch[1];
+      text = text.slice(0, trailingWordMatch.index).trim();
+    }
+  }
+
+  let preservedTag = '';
+  if (options.preserveTag) {
+    const tagMatch = text.match(NATIVE_KNOWN_PROVIDER_TAG_RE);
+    if (tagMatch) preservedTag = tagMatch[0].trim();
+  }
+  text = text.replace(NATIVE_KNOWN_PROVIDER_TAG_RE, ' ').replace(/\s+/g, ' ').trim();
+
+  // Strip vendor/ namespace prefix (e.g. z-ai/glm-5.3-flash -> glm-5.3-flash) when clean
+  if (text.includes('/') && !/\s/.test(text)) {
+    const tail = text.split('/').pop()?.trim();
+    if (tail) text = tail;
+  }
+
+  // Only transform slug-style names (hyphen/underscore/lowercase) so native names like "Gemini 4 Argon" stay untouched
+  const isAlreadyPretty =
+    !/[-_]/.test(text) && /[A-Z]/.test(text) && !/\b(?:glm|qwen|mimo|deepseek|grok|minimax|nemotron|kimi)\b/.test(text);
+
+  let prettyBase = text;
+  if (!isAlreadyPretty) {
+    prettyBase = text
+      .replace(/^claude-(opus|sonnet|haiku|fable)-(\d+)-(\d+)(?=$|[-_\s])/i, 'Claude $1 $2.$3')
+      .replace(/^(gpt|glm|step)-(\d+(?:\.\d+)?)(?=$|[-_\s])/i, (_m, p: string, ver: string) => {
+        const cap = NATIVE_TOKEN_CASING[p.toLowerCase()] || p;
+        return `${cap}-${ver}`;
+      })
+      .replace(/^(qwen)(\d+(?:\.\d+)?)/i, 'Qwen $2')
+      .replace(/_/g, '-')
+      .split(/\s+/)
+      .map((word) => {
+        if (/^(?:GPT|GLM|Step)-\d+(?:\.\d+)?$/.test(word)) return word;
+        return word
+          .split('-')
+          .filter(Boolean)
+          .map(formatNativeModelToken)
+          .join(' ');
+      })
+      .join(' ')
+      .replace(/\b(GPT|GLM|Step)\s+(\d+(?:\.\d+)?)\b/g, '$1-$2')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  const parts = [prettyBase];
+  if (preservedTag) parts.push(preservedTag);
+  if (effortSuffix) parts.push(effortSuffix);
+  return parts.join(' ').trim();
 }

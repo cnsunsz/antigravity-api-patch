@@ -261,6 +261,11 @@ describe('standalone Hermes addon', () => {
       'hermes:xai-oauth-poll',
       'hermes:xai-oauth-cancel',
       'hermes:xai-oauth-logout',
+      'hermes:plan-oauth-status',
+      'hermes:plan-oauth-start',
+      'hermes:plan-oauth-poll',
+      'hermes:plan-oauth-cancel',
+      'hermes:plan-oauth-logout',
       'hermes:check-patch-update',
       'hermes:apply-patch-update',
     ]);

@@ -5,7 +5,7 @@
  * 所有网络请求复用 `resolveOutboundAgent`，完整兼容 v2rayN 系统代理、PAC 与环境变量代理。
  */
 export declare const DEFAULT_PATCH_REPO = "cnsunsz/antigravity-api-patch";
-export declare const CURRENT_PATCH_VERSION = "v2.43.1.2";
+export declare const CURRENT_PATCH_VERSION = "v2.43.1.3";
 export interface PatchSourceMetadata {
     repo?: string;
     sourceDir?: string;

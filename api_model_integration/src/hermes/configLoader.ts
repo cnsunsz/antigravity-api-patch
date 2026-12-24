@@ -11,6 +11,7 @@ import type { CustomModel } from '../proxy';
 import type { NativeModelRole } from '../proxy/modelCatalog';
 import { getEnvPreferDotEnv, hasUsableSecret, loadHermesDotEnv } from './dotenv';
 import { readXaiOAuthStoredState, XAI_OAUTH_PROVIDER_ID } from './xaiOAuth';
+import { isPlanOAuthProviderId, readPlanOAuthEntry } from './planOAuth';
 import {
   apiModeToFormat,
   canonicalApiMode,
@@ -163,6 +164,7 @@ function computeConfigFilesSignature(resolvedDir: string): string {
     singleFileStatSignature(path.join(resolvedDir, '.env')),
     singleFileStatSignature(path.join(resolvedDir, 'provider_models_cache.json')),
     singleFileStatSignature(path.join(resolvedDir, 'xai_oauth.json')),
+    singleFileStatSignature(path.join(resolvedDir, 'plan_oauth.json')),
   ].join('|');
 }
 
@@ -233,6 +235,14 @@ function resolveCredential(
   if (providerId === XAI_OAUTH_PROVIDER_ID) {
     const stored = readXaiOAuthStoredState(dataDirectory).state;
     const oauthAccess = stored?.tokens.access_token?.trim() || '';
+    return {
+      apiKey: oauthAccess,
+      ...(baseUrlOverride ? { baseUrlOverride } : stored?.base_url ? { baseUrlOverride: stored.base_url } : {}),
+    };
+  }
+  if (isPlanOAuthProviderId(providerId)) {
+    const stored = readPlanOAuthEntry(dataDirectory, providerId).entry;
+    const oauthAccess = stored?.access_token?.trim() || '';
     return {
       apiKey: oauthAccess,
       ...(baseUrlOverride ? { baseUrlOverride } : stored?.base_url ? { baseUrlOverride: stored.base_url } : {}),

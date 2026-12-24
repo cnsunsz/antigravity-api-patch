@@ -52,4 +52,11 @@ export declare function formatCompactModelDisplayName(opts: {
     apiUrl?: string;
     preserveNamespace?: boolean;
 }): string;
+/**
+ * 将第三方原始模型标签格式化为与 Antigravity 原生一致的标题风格：
+ * 例如：`grok-4.7 (xAI会员) High` → `Grok 4.7 High`，`mimo-v2.6-pro (MiMo) (High)` → `MiMo V2.6 Pro High`。
+ */
+export declare function formatNativeModelDisplayName(rawLabel: string, options?: {
+    preserveTag?: boolean;
+}): string;
 //# sourceMappingURL=providerRegistry.d.ts.map

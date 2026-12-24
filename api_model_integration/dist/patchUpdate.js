@@ -57,23 +57,24 @@ const path = __importStar(require("node:path"));
 const node_child_process_1 = require("node:child_process");
 const outboundProxy_1 = require("./proxy/outboundProxy");
 exports.DEFAULT_PATCH_REPO = 'cnsunsz/antigravity-api-patch';
-exports.CURRENT_PATCH_VERSION = 'v2.43.2';
+exports.CURRENT_PATCH_VERSION = 'v2.43.1';
 const CHECK_CACHE_TTL_MS = 30 * 60 * 1000;
 const CHECK_TIMEOUT_MS = 10000;
 const MAX_RELEASE_BODY_BYTES = 512 * 1024;
 const PATCH_META_FILENAME = 'patch-update.json';
 let cachedCheck = null;
-/** 将版本 tag（如 `v2.43.1`、`v2.43.0-v2rayn.1`）解析为可比较的结构。 */
+/** 将版本 tag（如 `v2.43.1`、`v2.43.1.1`、`v2.43.0-v2rayn.1`）解析为可比较的结构。 */
 function parsePatchTag(tag) {
     const cleaned = tag.trim().replace(/^v/i, '');
-    const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(cleaned);
+    const match = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?$/.exec(cleaned);
     if (!match)
         return null;
     return {
         major: Number(match[1]),
         minor: Number(match[2]),
         patch: Number(match[3]),
-        prerelease: match[4] ? match[4].split('.') : [],
+        revision: match[4] ? Number(match[4]) : 0,
+        prerelease: match[5] ? match[5].split('.') : [],
     };
 }
 /**
@@ -100,6 +101,8 @@ function comparePatchTags(currentTag, latestTag) {
         return lat.minor - cur.minor;
     if (lat.patch !== cur.patch)
         return lat.patch - cur.patch;
+    if (lat.revision !== cur.revision)
+        return lat.revision - cur.revision;
     // 相同主版本号时：正式版（无后缀）> 预发布后缀；再按点分段落比较
     const curHasPre = cur.prerelease.length > 0;
     const latHasPre = lat.prerelease.length > 0;

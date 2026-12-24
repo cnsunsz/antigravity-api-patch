@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process';
 import { resolveOutboundAgent } from './proxy/outboundProxy';
 
 export const DEFAULT_PATCH_REPO = 'cnsunsz/antigravity-api-patch';
-export const CURRENT_PATCH_VERSION = 'v2.43.2';
+export const CURRENT_PATCH_VERSION = 'v2.43.1';
 
 const CHECK_CACHE_TTL_MS = 30 * 60 * 1000;
 const CHECK_TIMEOUT_MS = 10_000;
@@ -59,6 +59,7 @@ interface ParsedSemverTag {
   major: number;
   minor: number;
   patch: number;
+  revision: number;
   prerelease: string[];
 }
 
@@ -70,16 +71,17 @@ interface CheckCacheEntry {
 
 let cachedCheck: CheckCacheEntry | null = null;
 
-/** 将版本 tag（如 `v2.43.1`、`v2.43.0-v2rayn.1`）解析为可比较的结构。 */
+/** 将版本 tag（如 `v2.43.1`、`v2.43.1.1`、`v2.43.0-v2rayn.1`）解析为可比较的结构。 */
 export function parsePatchTag(tag: string): ParsedSemverTag | null {
   const cleaned = tag.trim().replace(/^v/i, '');
-  const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(cleaned);
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?$/.exec(cleaned);
   if (!match) return null;
   return {
     major: Number(match[1]),
     minor: Number(match[2]),
     patch: Number(match[3]),
-    prerelease: match[4] ? match[4].split('.') : [],
+    revision: match[4] ? Number(match[4]) : 0,
+    prerelease: match[5] ? match[5].split('.') : [],
   };
 }
 
@@ -104,6 +106,7 @@ export function comparePatchTags(currentTag: string, latestTag: string): number 
   if (lat.major !== cur.major) return lat.major - cur.major;
   if (lat.minor !== cur.minor) return lat.minor - cur.minor;
   if (lat.patch !== cur.patch) return lat.patch - cur.patch;
+  if (lat.revision !== cur.revision) return lat.revision - cur.revision;
 
   // 相同主版本号时：正式版（无后缀）> 预发布后缀；再按点分段落比较
   const curHasPre = cur.prerelease.length > 0;

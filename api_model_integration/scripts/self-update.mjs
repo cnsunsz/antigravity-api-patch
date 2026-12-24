@@ -103,13 +103,14 @@ function readCurrentPatchVersion() {
 
 function parseSemverTag(tag) {
   const cleaned = String(tag || '').trim().replace(/^v/i, '');
-  const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(cleaned);
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?$/.exec(cleaned);
   if (!m) return null;
   return {
     major: Number(m[1]),
     minor: Number(m[2]),
     patch: Number(m[3]),
-    pre: m[4] ? m[4].split('.') : [],
+    revision: m[4] ? Number(m[4]) : 0,
+    pre: m[5] ? m[5].split('.') : [],
   };
 }
 
@@ -123,6 +124,7 @@ export function compareTags(currentTag, latestTag) {
   if (lat.major !== cur.major) return lat.major - cur.major;
   if (lat.minor !== cur.minor) return lat.minor - cur.minor;
   if (lat.patch !== cur.patch) return lat.patch - cur.patch;
+  if (lat.revision !== cur.revision) return lat.revision - cur.revision;
   if (cur.pre.length > 0 && lat.pre.length === 0) return 1;
   if (cur.pre.length === 0 && lat.pre.length > 0) return -1;
   const len = Math.max(cur.pre.length, lat.pre.length);

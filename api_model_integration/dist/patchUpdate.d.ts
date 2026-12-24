@@ -5,7 +5,7 @@
  * 所有网络请求复用 `resolveOutboundAgent`，完整兼容 v2rayN 系统代理、PAC 与环境变量代理。
  */
 export declare const DEFAULT_PATCH_REPO = "cnsunsz/antigravity-api-patch";
-export declare const CURRENT_PATCH_VERSION = "v2.43.2";
+export declare const CURRENT_PATCH_VERSION = "v2.43.1";
 export interface PatchSourceMetadata {
     repo?: string;
     sourceDir?: string;
@@ -42,9 +42,10 @@ interface ParsedSemverTag {
     major: number;
     minor: number;
     patch: number;
+    revision: number;
     prerelease: string[];
 }
-/** 将版本 tag（如 `v2.43.1`、`v2.43.0-v2rayn.1`）解析为可比较的结构。 */
+/** 将版本 tag（如 `v2.43.1`、`v2.43.1.1`、`v2.43.0-v2rayn.1`）解析为可比较的结构。 */
 export declare function parsePatchTag(tag: string): ParsedSemverTag | null;
 /**
  * 比较两个补丁版本号：

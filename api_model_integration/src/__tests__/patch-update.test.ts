@@ -30,8 +30,9 @@ afterEach(() => {
 describe('个人仓库 GitHub 补丁自动检查更新', () => {
   it('正确比较主版本、修订号与预发布后缀 tag', () => {
     expect(comparePatchTags('v2.43.1', 'v2.43.1')).toBe(0);
-    expect(comparePatchTags('v2.43.1', 'v2.43.2')).toBeGreaterThan(0);
-    expect(comparePatchTags('v2.43.2', 'v2.43.1')).toBeLessThan(0);
+    expect(comparePatchTags('v2.43.1', 'v2.43.1.1')).toBeGreaterThan(0);
+    expect(comparePatchTags('v2.43.1.1', 'v2.43.1')).toBeLessThan(0);
+    expect(comparePatchTags('v2.43.1', 'v2.44.0')).toBeGreaterThan(0);
     expect(comparePatchTags('v2.43.0-v2rayn.1', 'v2.43.0')).toBeGreaterThan(0);
     expect(comparePatchTags('v2.43.0-v2rayn.1', 'v2.43.0-v2rayn.2')).toBeGreaterThan(0);
     expect(comparePatchTags('v2.43.0-v2rayn.1', 'v2.43.1')).toBeGreaterThan(0);
@@ -71,14 +72,14 @@ describe('个人仓库 GitHub 补丁自动检查更新', () => {
       };
     };
 
-    const first = await checkPatchUpdate(dataDir, { currentVersion: 'v2.43.2', fetchRelease: fakeFetch });
+    const first = await checkPatchUpdate(dataDir, { currentVersion: 'v2.43.1', fetchRelease: fakeFetch });
     expect(first.ok).toBe(true);
     expect(first.hasUpdate).toBe(true);
     expect(first.latestVersion).toBe('v2.44.0');
     expect(first.notesPreview).toContain('xAI SuperGrok');
     expect(fetchCount).toBe(1);
 
-    const second = await checkPatchUpdate(dataDir, { currentVersion: 'v2.43.2', fetchRelease: fakeFetch });
+    const second = await checkPatchUpdate(dataDir, { currentVersion: 'v2.43.1', fetchRelease: fakeFetch });
     expect(second.cached).toBe(true);
     expect(fetchCount).toBe(1);
 

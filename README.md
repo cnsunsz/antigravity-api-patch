@@ -4,14 +4,14 @@
 
 <p>
   <strong>面向 Antigravity Desktop 的独立纯 TypeScript Hermes 同构模型接入引擎、统一 5 档思考路由与 iOS 27 液态玻璃主题全栈补丁</strong><br>
-  <em>Standalone Pure-TypeScript Hermes-Compatible Model Gateway, Unified 5-Level Reasoning Router &amp; Liquid Glass UI/i18n/Metrics Patch for Antigravity Desktop (2.33.0–2.43.0).</em>
+  <em>Standalone Pure-TypeScript Hermes-Compatible Model Gateway, Unified 5-Level Reasoning Router &amp; Liquid Glass UI/i18n/Metrics Patch for Antigravity Desktop (2.33.0–2.43.1).</em>
 </p>
 
 <p>
   <a href="https://github.com/Luofeng-Cloud/antigravity-api-patch/actions/workflows/ci.yml">
     <img src="https://github.com/Luofeng-Cloud/antigravity-api-patch/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI">
   </a>
-  <img src="https://img.shields.io/badge/Antigravity-2.33.0--2.43.0-111827?style=flat-square" alt="Antigravity 2.33.0-2.43.0">
+  <img src="https://img.shields.io/badge/Antigravity-2.33.0--2.43.1-111827?style=flat-square" alt="Antigravity 2.33.0-2.43.1">
   <img src="https://img.shields.io/badge/TypeScript-Pure_TS-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.12.0-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js >= 22.12.0">
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-4B5563?style=flat-square" alt="Cross-Platform">
@@ -42,7 +42,7 @@
 
 ## ✨ 项目定位与核心亮点
 
-本项目为独立桌面版 **Antigravity Desktop（已实测适配 `2.33.0`–`2.43.0`）** 提供一套**100% 独立、零 Python 依赖、声明式配置与可逆增量注入**的第三方大模型接入与 UI 增强体系。它原生内嵌 Hermes 同构配置引擎（`hermes_models.yaml` + `.env`）、免重启热刷新链路、全厂商 4 层通用思考路由与流内泛 400 自动降级学习代理、官方 Cloud Code 容错透传层，以及纯运行时 CDP 昼夜液态玻璃主题、全界面汉化（支持局内一键切换原版英文）与实时遥测守护进程。
+本项目为独立桌面版 **Antigravity Desktop（已实测适配 `2.33.0`–`2.43.1`）** 提供一套**100% 独立、零 Python 依赖、声明式配置与可逆增量注入**的第三方大模型接入与 UI 增强体系。它原生内嵌 Hermes 同构配置引擎（`hermes_models.yaml` + `.env`）、零依赖统一出站代理引擎（支持 v2rayN / Clash 系统代理、PAC 与 HTTP/HTTPS/SOCKS5 代理）、免重启热刷新链路、全厂商 4 层通用思考路由与流内泛 400 自动降级学习代理、官方 Cloud Code 容错透传层，以及纯运行时 CDP 昼夜液态玻璃主题、全界面汉化（支持局内一键切换原版英文）与实时遥测守护进程。
 
 | 能力维度 | 传统接入 / 手动魔改方案 | 本项目方案（Standalone Hermes-Compatible Patch） | 核心源码入口 |
 | :--- | :--- | :--- | :--- |
@@ -51,7 +51,7 @@
 | **5 档思考与全厂商 4 层自适应** | 不同厂商思考参数不兼容，选错档位直接 HTTP 400 或 SSE 流内 `Invalid request` 中断 | 保留原生 `>` 五档并默认对支持 `high` 的模型启用 **`High`**；支持原生 **`Orchestrator / Executor`** 角色（含 `Gemini Helium`、菜单独立 `Executor` 行、非 Pro 账号与冷启动 `/connect-websocket` `GetMendelFlags` 第 0 帧即显）；统一捕获 HTTP `400/422`、SSE 首包与 JSON `error` 执行保守降级并持久化学习 7 天 | [`src/hermes/reasoningPolicy.ts`](api_model_integration/src/hermes/reasoningPolicy.ts)<br>[`src/proxy/customRequest.ts`](api_model_integration/src/proxy/customRequest.ts) |
 | **官方 Cloud Code 与缓存容错** | 切换模型后历史 `thoughtSignature` / `thinking` 签名失效报 400、缺省工具 ID 每轮随机变化击穿前缀缓存，或缺少 Responses 协议支持 | 完整支持 **`OpenAI Chat` / `OpenAI Responses (/v1/responses)` / `Anthropic` / `Gemini Native`** 四协议翻译；保留 `thoughtSignature` 400 自动修复、**Cloud Code Claude `thinking` 签名异常自愈**、**确定性 SHA-256 工具调用 ID + 参数稳定序列化**、Anthropic `cache_control` 断点降级兜底与 **Gemini 4 Long Decode 多跳续传** | [`src/proxy.ts`](api_model_integration/src/proxy.ts)<br>[`src/proxy/translators/responses.ts`](api_model_integration/src/proxy/translators/responses.ts) |
 | **内置浏览器 Chrome 风格网页翻译** | Antigravity 内置浏览器缺乏原生整页翻译，或悬浮窗遮挡网页正文与干扰 AI 浏览器子代理 | 隔离世界无损 DOM 翻译引擎（默认整页替换 + 0ms 还原原文 / 双语对照），地址栏原生嵌入 `G文` 按钮、Google 翻译优先 + Bing 自动回退 + 4000 条 LRU 缓存、右键菜单与 `Alt+T` 快捷键，并严格排除 `mcpAppViews`（`agy-mcp-app://`）及在 AI 子代理接管时自动静默 | [`src/browserTranslate.ts`](api_model_integration/src/browserTranslate.ts)<br>[`src/customPreload.ts`](api_model_integration/src/customPreload.ts) |
-| **昼夜主题、汉化与实时指标** | 硬改前端 bundle 易随小版本失效，且无法感知自定义模型上下文上限 | **纯运行时 CDP 非侵入守护进程**（`core/` 内核 + `user/` 2.5s 热重载），提供 `ios27` 液态玻璃/暖橙/冰蓝/深色预设、原型安全深度汉化（`2,308` 条 `2.43.0` 全量词库 + `audit:i18n` EOCD 自动审计，支持设置页 `主题模式` 行 `[中 \| EN]` 与指标卡片单键 **0ms 局内中英文无损切换**）、侧边栏与模型选择器冗余 Tooltip 抑制，以及基于 `node:sqlite` + `hermes_models.yaml` 的双语 `tok/s / TTFT / 压缩水位 / 费用` 胶囊 | [`theme-patch/core/daemon.mjs`](api_model_integration/theme-patch/core/daemon.mjs)<br>[`theme-patch/core/runtime.js`](api_model_integration/theme-patch/core/runtime.js) |
+| **昼夜主题、汉化与实时指标** | 硬改前端 bundle 易随小版本失效，且无法感知自定义模型上下文上限 | **纯运行时 CDP 非侵入守护进程**（`core/` 内核 + `user/` 2.5s 热重载），提供 `ios27` 液态玻璃/暖橙/冰蓝/深色预设、原型安全深度汉化（`2,308` 条 `2.43.1` 全量词库 + `audit:i18n` EOCD 自动审计，支持设置页 `主题模式` 行 `[中 \| EN]` 与指标卡片单键 **0ms 局内中英文无损切换**）、侧边栏与模型选择器冗余 Tooltip 抑制，以及基于 `node:sqlite` + `hermes_models.yaml` 的双语 `tok/s / TTFT / 压缩水位 / 费用` 胶囊 | [`theme-patch/core/daemon.mjs`](api_model_integration/theme-patch/core/daemon.mjs)<br>[`theme-patch/core/runtime.js`](api_model_integration/theme-patch/core/runtime.js) |
 | **部署安全性与可逆回滚** | 覆盖原厂文件难还原，安装目录残留备份易影响客户端自更新 | 增量 AST 修补 `app.asar` 与语言服务器，**原厂备份统一外置至 `~/.gemini/antigravity/patch-backups`**，内置 `deploy.mjs --check / --restore` 与批处理回滚原件防误删护栏 | [`scripts/deploy.mjs`](api_model_integration/scripts/deploy.mjs)<br>[`scripts/runtime-patch.mjs`](api_model_integration/scripts/runtime-patch.mjs) |
 
 ---
@@ -60,7 +60,7 @@
 
 ```mermaid
 flowchart TD
-    subgraph Client["Antigravity Desktop (Electron 2.33.0–2.43.0)"]
+    subgraph Client["Antigravity Desktop (Electron 2.33.0–2.43.1)"]
         UI["渲染层与两栏设置面板<br/>(customPreload.ts)"]
         IPC["主进程安全 IPC 桥 & 免重启热刷新<br/>(customIpc.ts · LS Connect RPC + Redux 同步)"]
         Translate["内置浏览器网页翻译<br/>(browserTranslate.ts · Google/Bing 双引擎)"]
@@ -132,6 +132,7 @@ antigravity-api-patch/
 ├── .gitignore                              # 严密忽略 node_modules、release/、运行时密钥、缓存与字体二进制
 ├── LICENSE                                 # Apache License 2.0 开源协议
 ├── README.md                               # 项目主文档
+├── Antigravity原厂恢复.bat                  # Windows 一键恢复官方原厂文件脚本（升级前安全还原，保留模型与主题配置）
 ├── Antigravity补丁重打.bat                  # Windows 一键重打脚本（含回滚现场防误删护栏、模型补丁 + 主题同步 + 实机验证）
 ├── gemini的Vertex和Studio模型分别接入antigravity与Hermes的说明.md  # Vertex Express / AI Studio 双渠道深度指南
 ├── 源码改动盘点.md                          # 全量源码模块与重构改动盘点文档
@@ -170,7 +171,7 @@ antigravity-api-patch/
 ### 1. 环境要求
 
 - **Node.js `>= 22.12.0`**（推荐 **`>= 22.13.0`**，以自动解锁主题补丁基于 `node:sqlite` 的实时会话指标胶囊）
-- 独立桌面版 **Antigravity Desktop**（已验证支持 **`2.33.0`–`2.43.0`**）
+- 独立桌面版 **Antigravity Desktop**（已验证支持 **`2.33.0`–`2.43.1`**）
 - 执行补丁注入或还原前，请先**完全关闭 Antigravity 客户端与 `language_server` 进程**
 
 > [!IMPORTANT]

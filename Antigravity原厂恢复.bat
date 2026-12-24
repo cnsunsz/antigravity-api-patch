@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-chcp 65001 >nul
+chcp 936 >nul
 cd /d "%~dp0"
 
 set "WITH_THEME=0"
@@ -10,30 +10,30 @@ for %%A in (%*) do (
 
 set "RES_DIR=%LOCALAPPDATA%\Programs\Antigravity\resources"
 if not exist "%RES_DIR%\app.asar" (
-    echo [å¤±è´¥] æœªæ‰¾åˆ° Antigravity å®‰è£…ç›®å½•:
+    echo [Ê§°Ü] Î´ÕÒµ½ Antigravity °²×°Ä¿Â¼:
     echo        %RES_DIR%
     pause
     exit /b 1
 )
 
 echo ========================================================
-echo   æ­£åœ¨å°† Antigravity æ¢å¤ä¸ºå®˜æ–¹åŸå‚æ–‡ä»¶ï¼ˆå‡çº§å‰å‡†å¤‡ï¼‰
-echo   ç›®æ ‡ç›®å½•: %RES_DIR%
+echo   ÕıÔÚ½« Antigravity »Ö¸´Îª¹Ù·½Ô­³§ÎÄ¼ş£¨Éı¼¶Ç°×¼±¸£©
+echo   Ä¿±êÄ¿Â¼: %RES_DIR%
 echo ========================================================
 echo.
 
-echo [1/4] æ­£åœ¨å…³é—­è¿è¡Œä¸­çš„ Antigravity ä¸ language_server è¿›ç¨‹...
+echo [1/4] ÕıÔÚ¹Ø±ÕÔËĞĞÖĞµÄ Antigravity Óë language_server ½ø³Ì...
 taskkill /F /IM Antigravity.exe /T >nul 2>&1
 taskkill /F /IM language_server*.exe /T >nul 2>&1
 timeout /t 2 /nobreak >nul
 
-echo [2/4] æ­£åœ¨æ£€æŸ¥æœªå®Œæˆçš„å›æ»šç°åœºå¹¶æ¸…ç†æ®‹ç•™é” ^(deploy.lock^)...
+echo [2/4] ÕıÔÚ¼ì²éÎ´Íê³ÉµÄ»Ø¹öÏÖ³¡²¢ÇåÀí²ĞÁôËø ^(deploy.lock^)...
 for /d %%D in ("%RES_DIR%\.antigravity-patch-*") do (
     if exist "%%~fD\rollback-*" (
         echo.
-        echo [æ‹¦æˆª] æ£€æµ‹åˆ°ä¸Šæ¬¡å¼‚å¸¸ä¸­æ–­ä¿ç•™çš„å›æ»šåŸä»¶ç›®å½•:
+        echo [À¹½Ø] ¼ì²âµ½ÉÏ´ÎÒì³£ÖĞ¶Ï±£ÁôµÄ»Ø¹öÔ­¼şÄ¿Â¼:
         echo        %%~fD
-        echo        ä¸ºä¿æŠ¤åŸå‚æ¢å¤æ–‡ä»¶ä¸è¢«è¯¯åˆ ï¼Œå·²ä¸­æ­¢æ‰§è¡Œã€‚è¯·å…ˆæ‰‹åŠ¨æ£€æŸ¥åå†é‡è¯•ã€‚
+        echo        Îª±£»¤Ô­³§»Ö¸´ÎÄ¼ş²»±»ÎóÉ¾£¬ÒÑÖĞÖ¹Ö´ĞĞ¡£ÇëÏÈÊÖ¶¯¼ì²éºóÔÙÖØÊÔ¡£
         pause
         exit /b 1
     )
@@ -45,34 +45,34 @@ for /d %%D in ("%RES_DIR%\.antigravity-patch-*") do (
     rmdir /s /q "%%~fD" >nul 2>&1
 )
 
-echo [3/4] æ­£åœ¨æ ¡éªŒå¹¶è¿˜åŸå®˜æ–¹åŸå‚ app.asar ä¸ language_server.exe...
-node "%~dp0api_model_integration\scripts\update-preflight.mjs" prepare --resources "%RES_DIR%"
+echo [3/4] ÕıÔÚĞ£Ñé²¢»¹Ô­¹Ù·½Ô­³§ app.asar Óë language_server.exe...
+node "%~dp0api_model_integration\scripts\deploy.mjs" --restore --resources "%RES_DIR%"
 if errorlevel 1 (
     echo.
-    echo [å¤±è´¥] åŸå‚æ¢å¤æœªå®Œæˆï¼Œè¯·æ£€æŸ¥ä¸Šæ–¹æŠ¥é”™ä¿¡æ¯ã€‚
-    echo        æç¤ºï¼šå¦‚ä»æœ‰åå°è¿›ç¨‹å ç”¨æ–‡ä»¶ï¼Œè¯·å…³é—­æ‰€æœ‰ Antigravity çª—å£åé‡è¯•ã€‚
+    echo [Ê§°Ü] Ô­³§»Ö¸´Î´Íê³É£¬Çë¼ì²éÉÏ·½±¨´íĞÅÏ¢¡£
+    echo        ÌáÊ¾: Èç¹ûÌáÊ¾ÎÄ¼ş±»Õ¼ÓÃ^(EBUSY/EPERM^)£¬ÇëÓÒ¼ü±¾½Å±¾Ñ¡Ôñ¡¸ÒÔ¹ÜÀíÔ±Éí·İÔËĞĞ¡¹¡£
     pause
     exit /b 1
 )
 
 if "%WITH_THEME%"=="1" (
     echo.
-    echo [4/4] æ£€æµ‹åˆ° --with-theme å‚æ•°ï¼Œæ­£åœ¨åŒæ­¥å¸è½½ä¸»é¢˜å®ˆæŠ¤è¿›ç¨‹...
+    echo [4/4] ¼ì²âµ½ --with-theme ²ÎÊı£¬ÕıÔÚÍ¬²½Ğ¶ÔØÖ÷ÌâÊØ»¤½ø³Ì...
     node "%~dp0api_model_integration\theme-patch\install.mjs" uninstall
     if errorlevel 1 (
-        echo [è­¦å‘Š] ä¸»é¢˜å®ˆæŠ¤è¿›ç¨‹å¸è½½è¿”å›å¼‚å¸¸ï¼Œä½†ä¸å½±å“å®˜æ–¹å®¢æˆ·ç«¯å‡çº§ã€‚
+        echo [¾¯¸æ] Ö÷ÌâÊØ»¤½ø³ÌĞ¶ÔØ·µ»ØÒì³££¬µ«²»Ó°Ïì¹Ù·½¿Í»§¶ËÉı¼¶¡£
     )
 ) else (
-    echo [4/4] å·²ä¿ç•™ ~/.gemini/antigravity ä¸‹çš„æ¨¡å‹é…ç½®ã€.env ä¸ä¸»é¢˜ç”¨æˆ·é…ç½®ã€‚
+    echo [4/4] ÒÑ±£Áô ~/.gemini/antigravity ÏÂµÄÄ£ĞÍÅäÖÃ¡¢.env ÓëÖ÷ÌâÓÃ»§ÅäÖÃ¡£
 )
 
 echo.
 echo ========================================================
-echo   [å®Œæˆ] Antigravity å·²æ¢å¤ä¸ºå®˜æ–¹åŸå‚çŠ¶æ€ï¼
-echo   ä¸‹ä¸€æ­¥ï¼š
-echo     1. å¯åŠ¨ Antigravity æˆ–è¿è¡Œå®˜æ–¹å®‰è£…åŒ…å®Œæˆç‰ˆæœ¬æ›´æ–°ï¼›
-echo     2. æ›´æ–°å®Œæˆåï¼ŒåŒå‡»è¿è¡Œã€ŒAntigravityè¡¥ä¸é‡æ‰“.batã€é‡æ–°æ‰“è¡¥ä¸ã€‚
-echo   ï¼ˆå¦‚éœ€è¿åŒä¸»é¢˜å®ˆæŠ¤ä¸€èµ·å¸è½½ï¼Œå¯å¸¦å‚æ•°è¿è¡Œ: AntigravityåŸå‚æ¢å¤.bat --with-themeï¼‰
+echo   [Íê³É] Antigravity ÒÑ»Ö¸´Îª¹Ù·½Ô­³§×´Ì¬£¡
+echo   ÏÂÒ»²½:
+echo     1. Æô¶¯ Antigravity »òÔËĞĞ¹Ù·½°²×°°üÍê³É°æ±¾¸üĞÂ£»
+echo     2. ¸üĞÂÍê³Éºó£¬Ë«»÷ÔËĞĞ¡¸Antigravity²¹¶¡ÖØ´ò.bat¡¹ÖØĞÂ´ò²¹¶¡¡£
+echo   ^(ÈçĞèÁ¬Í¬Ö÷ÌâÊØ»¤Ò»ÆğĞ¶ÔØ£¬¿É´ø²ÎÊıÔËĞĞ: AntigravityÔ­³§»Ö¸´.bat --with-theme^)
 echo ========================================================
 pause
 exit /b 0

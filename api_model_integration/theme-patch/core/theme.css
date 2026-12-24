@@ -392,6 +392,24 @@ html:not([data-ag-active-native="true"]):not([data-ag-active-ios]) [role="dialog
   pointer-events: none !important;
 }
 
+/* 全厂商 AI 品牌模型图标（14x14 对齐原生 iconDetails 槽位） */
+.ag-model-logo {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0 !important;
+  line-height: 0 !important;
+  vertical-align: middle !important;
+}
+
+.ag-model-logo svg {
+  display: block !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+
 /* 取消最新一轮对话容器的原生 75cqh 强行撑高（避免回复较短或工具折叠后底部大片留白把内容顶到上方） */
 [data-testid="autoscroll-viewport"] .flex.items-start:has(> [data-turn-content="latest"]) {
   min-height: 0 !important;

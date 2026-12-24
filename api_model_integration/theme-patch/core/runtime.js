@@ -2974,7 +2974,7 @@
     return svg;
   }
 
-  function createExecModelIconNode(iconDetails, reserveSlot) {
+  function createExecModelIconNode(iconDetails, reserveSlot, labelHint) {
     const isDark = detectThemeIsDark();
     const rawUri = iconDetails
       ? isDark
@@ -2982,7 +2982,8 @@
         : iconDetails.uri || iconDetails.darkUri
       : '';
     const uri = typeof rawUri === 'string' && SAFE_ICON_URI_RE.test(rawUri.trim()) ? rawUri.trim() : '';
-    if (uri) {
+    const brandFromHint = labelHint ? detectAiBrand(labelHint) : null;
+    if (uri && (!brandFromHint || brandFromHint === 'gemini' || !/gemini-model-icon/i.test(uri))) {
       const wrap = document.createElement('span');
       wrap.setAttribute('data-icon', '');
       wrap.className = 'inline-flex shrink-0 items-center justify-center w-3.5 h-3.5';
@@ -2994,6 +2995,9 @@
       img.className = 'w-3.5 h-3.5 object-contain shrink-0';
       wrap.appendChild(img);
       return wrap;
+    }
+    if (brandFromHint) {
+      return createAiBrandIconNode(brandFromHint, 14);
     }
     if (reserveSlot) {
       const spacer = document.createElement('span');
@@ -3294,7 +3298,11 @@
 
         const left = document.createElement('span');
         left.className = 'flex items-center gap-1.5 min-w-0 flex-1 truncate';
-        const iconNode = createExecModelIconNode(r.option.iconDetails, anyHasIcon);
+        const iconNode = createExecModelIconNode(
+          r.option.iconDetails,
+          anyHasIcon,
+          r.label + ' ' + String(r.option.modelId || '')
+        );
         if (iconNode) left.appendChild(iconNode);
         const nameEl = document.createElement('span');
         nameEl.className = 'min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap text-sm text-left';
@@ -3344,7 +3352,11 @@
 
       const left = document.createElement('span');
       left.className = 'flex items-center gap-1.5 min-w-0 flex-1 truncate';
-      const iconNode = createExecModelIconNode(r.iconDetails || effOpt.iconDetails, anyHasIcon);
+      const iconNode = createExecModelIconNode(
+        r.iconDetails || effOpt.iconDetails,
+        anyHasIcon,
+        r.base + ' ' + String(r.groupKey || '') + ' ' + String(effOpt.modelId || '')
+      );
       if (iconNode) left.appendChild(iconNode);
       const baseEl = document.createElement('span');
       baseEl.className = 'min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap text-sm text-left';
@@ -3650,6 +3662,391 @@
 
   if (document.body) {
     ensureExecutorMenuObserverStarted();
+  }
+
+  // ============================================================================
+  // 3.6 全厂商 AI 品牌图标注入（模型选择器触发按钮 + 下拉列表 + Executor 子菜单）
+  //     React-安全策略：替换原生错误图标时仅设 display:none（data-ag-logo-replaced="1"），
+  //     不移除 React 托管节点；卸载时完整还原。
+  // ============================================================================
+  const AI_BRAND_RULES = [
+    { id: 'anthropic', re: /claude|anthropic|sonnet|opus|haiku|fable/i },
+    { id: 'xai', re: /grok|\bxai\b|xai-|xai会员|supergrok/i },
+    { id: 'deepseek', re: /deepseek|\bds-|\br1\b/i },
+    { id: 'openai', re: /openai|\bgpt-|\bgpt\d|\bo1\b|\bo3\b|\bo4\b|chatgpt|codex/i },
+    { id: 'xiaomi', re: /xiaomi|mimo/i },
+    { id: 'qwen', re: /qwen|qwq|tongyi|dashscope|alibaba|千问/i },
+    { id: 'zhipu', re: /\bglm|zhipu|chatglm|智谱/i },
+    { id: 'moonshot', re: /kimi|moonshot|月之暗面/i },
+    { id: 'minimax', re: /minimax|abab/i },
+    { id: 'nvidia', re: /nemotron|nvidia/i },
+    { id: 'meta', re: /\bllama|meta-llama|\bmeta\b/i },
+    { id: 'mistral', re: /mistral|codestral|pixtral|mixtral/i },
+    { id: 'stepfun', re: /step-\d|stepfun|阶跃/i },
+    { id: 'bytedance', re: /doubao|bytedance|seed-\d|豆包/i },
+    { id: 'cohere', re: /cohere|command-/i },
+    { id: 'perplexity', re: /perplexity|sonar/i },
+    { id: 'hunyuan', re: /hunyuan|tencent|混元/i },
+    { id: 'baidu', re: /ernie|wenxin|baidu|文心/i },
+    { id: 'baichuan', re: /baichuan|百川/i },
+    { id: 'yi', re: /\byi-[a-z0-9]|01-ai|零一/i },
+    { id: 'groq', re: /\bgroq\b/i },
+    { id: 'ollama', re: /ollama|lmstudio/i },
+    { id: 'huggingface', re: /huggingface|\bhf[-/]/i },
+    { id: 'openrouter', re: /openrouter/i },
+    { id: 'together', re: /together/i },
+    { id: 'fireworks', re: /fireworks/i },
+    { id: 'deepinfra', re: /deepinfra/i },
+    { id: 'gemini', re: /gemini|gemma|vertex|argon|carbon|hydrogen|neon|helium|\bgoogle\b/i }
+  ];
+
+  const AI_BRAND_SVG_INNER = {
+    anthropic:
+      '<path fill="#D97757" d="M12 1.8l1.25 4.85 3.85-3.15-2.05 4.55 4.95.1-4.35 2.45 3.85 3.2-4.85-1.15.6 4.95-2.6-4.25-2.55 4.25.55-4.95-4.8 1.15 3.8-3.2L4 8.15l4.95-.1L6.9 3.5l3.85 3.15z"/>',
+    xai:
+      '<path fill="currentColor" d="M18.2 3h2.9l-6.35 7.25L22.2 21h-5.85l-4.58-6.02L6.52 21H3.6l6.8-7.77L3.2 3h6l4.14 5.5L18.2 3zm-1.02 16.2h1.61L8.32 4.72H6.6l10.58 14.48z"/>',
+    deepseek:
+      '<path fill="#4D6BFE" d="M21.4 7.4c-.9-.4-2 .1-2.5.8-.3-.8-1.1-1.3-2-1.1-.6.1-1.1.5-1.4 1.1-1.5-.8-3.4-1.2-5.4-1-3.8.4-7 2.8-7.6 6-.5 2.6.9 5.3 3.7 6.6 2.9 1.3 6.8 1.1 9.6-.5 2.2-1.3 3.7-3.4 4-5.7 1-.2 1.9-1 2.1-2 .2-1.2-.2-2.2-.5-2.7-.3-.4-.6-.9 0-1.5zM9.2 14.2a1.1 1.1 0 110-2.2 1.1 1.1 0 010 2.2zm4.8 1.2c-.8.5-2 .6-2.9.2-.3-.1-.4-.5-.2-.8.2-.2.5-.3.8-.1.5.2 1.2.2 1.7-.1.3-.2.6-.1.8.2.2.3.1.5-.2.6z"/>',
+    openai:
+      '<path fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" d="M12 3.2c2.1 0 3.9 1.3 4.5 3.2a4.6 4.6 0 014.1 6.3c.7 2-.1 4.3-1.9 5.4a4.6 4.6 0 01-6.7 2.4 4.6 4.6 0 01-6.5-2.2 4.6 4.6 0 01-2.1-6.5 4.6 4.6 0 011.9-5.5C6.1 4.4 8.9 3.2 12 3.2z"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    xiaomi:
+      '<rect x="2.2" y="2.2" width="19.6" height="19.6" rx="6" fill="#FF6900"/><path fill="#FFFFFF" d="M6.4 8h5.7c1.6 0 2.6 1 2.6 2.6V16h-2v-5.1c0-.6-.3-.9-.9-.9H8.4V16h-2V8zm3.3 3.4h2V16h-2v-4.6zm5.9-3.4h2V16h-2V8z"/>',
+    qwen:
+      '<path fill="#615CED" d="M12 2.2l3.4 4.8h5.4l-2.7 5 2.7 5h-5.4L12 21.8 8.6 17H3.2l2.7-5-2.7-5h5.4L12 2.2zm0 5.1L9.5 12l2.5 4.7 2.5-4.7L12 7.3z"/>',
+    zhipu:
+      '<path fill="#2F54EB" d="M12 2.5L21.5 12 12 21.5 2.5 12 12 2.5zm0 4.3L6.8 12 12 17.2 17.2 12 12 6.8z"/><circle cx="12" cy="12" r="2.1" fill="#2F54EB"/>',
+    moonshot:
+      '<path fill="currentColor" d="M15.8 14.9A6.9 6.9 0 019.1 5.1a7.4 7.4 0 109.8 9.8 6.9 6.9 0 01-3.1 0z"/><circle cx="16.5" cy="7.2" r="1.6" fill="#3B82F6"/>',
+    minimax:
+      '<rect x="3.2" y="8.5" width="2.8" height="7" rx="1.4" fill="#F04462"/><rect x="7.8" y="4.5" width="2.8" height="15" rx="1.4" fill="#F04462"/><rect x="12.4" y="6.8" width="2.8" height="10.4" rx="1.4" fill="#FF6B4A"/><rect x="17" y="9.2" width="2.8" height="5.6" rx="1.4" fill="#FF6B4A"/>',
+    nvidia:
+      '<path fill="#76B900" d="M2.5 12.2c2.2-3.9 5.9-6.2 10-6.2 3.3 0 6.2 1.4 8.3 3.7-2.2 1.2-4.6 1.8-7.2 1.8-2.6 0-5-.6-7.1-1.6 1.5 1.9 3.9 3.2 6.7 3.2 2.5 0 4.8-.9 6.5-2.3-.9 3.7-4.2 6.5-8.2 6.5-4.1 0-7.5-2.2-9-5.1zm10.2-2.6a2.3 2.3 0 110 4.6 2.3 2.3 0 010-4.6z"/>',
+    gemini:
+      '<defs><linearGradient id="ag-gem-g" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#4285F4"/><stop offset="0.52" stop-color="#9B72CB"/><stop offset="1" stop-color="#D96570"/></linearGradient></defs><path fill="url(#ag-gem-g)" d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10z"/>',
+    meta:
+      '<path fill="none" stroke="#0668E1" stroke-width="2.1" stroke-linecap="round" d="M3.2 15.8c0-4 2-7.8 4.4-7.8 2.2 0 3.7 3 4.4 4.6.7-1.6 2.2-4.6 4.4-4.6 2.4 0 4.4 3.8 4.4 7.8 0 1.8-.9 2.7-2 2.7-2.2 0-3.8-2.9-5.8-6.4-2 3.5-3.6 6.4-5.8 6.4-1.1 0-2-.9-2-2.7z"/>',
+    mistral:
+      '<rect x="3" y="4" width="3.6" height="3.6" fill="#FFD800"/><rect x="17.4" y="4" width="3.6" height="3.6" fill="#FFD800"/><rect x="3" y="8" width="7.2" height="3.6" fill="#FF8205"/><rect x="13.8" y="8" width="7.2" height="3.6" fill="#FF8205"/><rect x="3" y="12" width="18" height="3.6" fill="#FA520F"/><rect x="3" y="16" width="3.6" height="3.6" fill="#E10500"/><rect x="10.2" y="16" width="3.6" height="3.6" fill="#E10500"/><rect x="17.4" y="16" width="3.6" height="3.6" fill="#E10500"/>',
+    stepfun:
+      '<rect x="3.5" y="14.5" width="6" height="6" rx="1.5" fill="#1677FF"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="#3B93FF"/><rect x="14.5" y="3.5" width="6" height="6" rx="1.5" fill="#69B1FF"/>',
+    bytedance:
+      '<path fill="#3370FF" d="M4.5 7.2L9.5 4v16l-5-3.2V7.2zm10-1.2l5 2.5v11.5l-5-2.5V6zm-5 5.2l5-2.2v6l-5 2.2v-6z"/>',
+    cohere:
+      '<ellipse cx="9.2" cy="8.2" rx="5.2" ry="3.6" fill="#D18EE2"/><circle cx="15.8" cy="14.8" r="4.2" fill="#39594D"/><rect x="4.5" y="13.2" width="6.2" height="5.6" rx="2.8" fill="#FF7759"/>',
+    perplexity:
+      '<path fill="none" stroke="#20808D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M5.2 6.8l13.6 10.4M18.8 6.8L5.2 17.2M6.5 9.2h11v7.6l-5.5 2.4-5.5-2.4V9.2z"/>',
+    hunyuan:
+      '<path fill="#006EFF" d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 3.2c2.2 0 4 1.8 4 4 0 2.5-2.3 3.9-4 5.2-1.7-1.3-4-2.7-4-5.2 0-2.2 1.8-4 4-4zm0 2.1a1.9 1.9 0 100 3.8 1.9 1.9 0 000-3.8z"/>',
+    baidu:
+      '<path fill="#2932E1" d="M12 3.2l7.8 4.4v8.8L12 20.8l-7.8-4.4V7.6L12 3.2zm0 3.2L7.1 9.2v5.6L12 17.6l4.9-2.8V9.2L12 6.4z"/><circle cx="12" cy="12" r="2.2" fill="#2932E1"/>',
+    baichuan:
+      '<path fill="#FF7A00" d="M3 10c2-2.2 4-2.2 6 0s4 2.2 6 0 4-2.2 6 0v2.6c-2 2.2-4 2.2-6 0s-4-2.2-6 0-4 2.2-6 0V10zm0 5.2c2-2.2 4-2.2 6 0s4 2.2 6 0 4-2.2 6 0v2.6c-2 2.2-4 2.2-6 0s-4-2.2-6 0-4 2.2-6 0v-2.6z"/>',
+    yi:
+      '<rect x="3" y="4.5" width="18" height="15" rx="7.5" fill="#10B981"/><path fill="#FFFFFF" d="M8.3 8.5L11.2 12v3.8h1.8V12l2.9-3.5h-2.1L12.1 10.6 10.4 8.5H8.3z"/>',
+    groq:
+      '<circle cx="12" cy="12" r="9" fill="#F55036"/><path fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" d="M15.2 10.2A3.6 3.6 0 1012 15.6h3.2v-3H12"/>',
+    ollama:
+      '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9.2" cy="11.2" r="1.2" fill="currentColor"/><circle cx="14.8" cy="11.2" r="1.2" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M9 15.2c.8.8 1.9 1.2 3 1.2s2.2-.4 3-1.2M8 7.5c-.6-1.4-.3-2.6.6-2.8M16 7.5c.6-1.4.3-2.6-.6-2.8"/>',
+    huggingface:
+      '<circle cx="12" cy="12" r="9.2" fill="#FF9D00"/><circle cx="9" cy="10" r="1.3" fill="#1F2937"/><circle cx="15" cy="10" r="1.3" fill="#1F2937"/><path fill="none" stroke="#1F2937" stroke-width="1.7" stroke-linecap="round" d="M8.2 14.2c1 1.6 2.3 2.3 3.8 2.3s2.8-.7 3.8-2.3"/>',
+    openrouter:
+      '<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 12h6l4-5h5m-9 5l4 5h5M16.5 4.5L19 7l-2.5 2.5M16.5 14.5L19 17l-2.5 2.5"/>',
+    together:
+      '<circle cx="8" cy="9" r="3.4" fill="#2563EB"/><circle cx="16" cy="9" r="3.4" fill="#3B82F6"/><circle cx="12" cy="15.8" r="3.4" fill="#60A5FA"/>',
+    fireworks:
+      '<path fill="#6C3BFF" d="M12 2.5l2.1 5.9 6.2.4-4.7 3.9 1.5 6.1L12 15.6l-5.1 3.2 1.5-6.1-4.7-3.9 6.2-.4L12 2.5z"/>',
+    deepinfra:
+      '<path fill="#0EA5E9" d="M12 3l8.5 5v8L12 21l-8.5-5V8L12 3zm0 3.3L6.4 9.5v5l5.6 3.2 5.6-3.2v-5L12 6.3z"/>',
+    generic:
+      '<path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 3.2l2.2 5.6 5.6 2.2-5.6 2.2L12 18.8l-2.2-5.6-5.6-2.2 5.6-2.2L12 3.2z"/>'
+  };
+
+  function detectAiBrand(rawText) {
+    const s = String(rawText || '').trim();
+    if (!s) return null;
+    for (let i = 0; i < AI_BRAND_RULES.length; i++) {
+      if (AI_BRAND_RULES[i].re.test(s)) return AI_BRAND_RULES[i].id;
+    }
+    return null;
+  }
+
+  let aiBrandSvgSeq = 0;
+  function createAiBrandIconNode(brandId, sizePx) {
+    const id = AI_BRAND_SVG_INNER[brandId] ? brandId : 'generic';
+    const px = sizePx || 14;
+    const wrap = document.createElement('span');
+    wrap.setAttribute('data-icon', '');
+    wrap.setAttribute('data-ag-model-logo', id);
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.className = 'ag-model-logo inline-flex shrink-0 items-center justify-center';
+    wrap.style.width = px + 'px';
+    wrap.style.height = px + 'px';
+    let inner = AI_BRAND_SVG_INNER[id];
+    if (id === 'gemini') {
+      const gid = 'ag-gem-g-' + ++aiBrandSvgSeq;
+      inner = inner.replace(/ag-gem-g/g, gid);
+    }
+    wrap.innerHTML =
+      '<svg viewBox="0 0 24 24" width="' +
+      px +
+      '" height="' +
+      px +
+      '" aria-hidden="true" class="shrink-0">' +
+      inner +
+      '</svg>';
+    return wrap;
+  }
+
+  function syncTriggerBrandLogo(trigger) {
+    if (!trigger || trigger.nodeType !== 1) return;
+    const label = String(
+      trigger.getAttribute('data-model-label') ||
+        (trigger.querySelector('[data-testid="model-selector-trigger-label"]') || {}).textContent ||
+        trigger.textContent ||
+        ''
+    ).trim();
+    const brand = detectAiBrand(label);
+    const existingLogo = trigger.querySelector(':scope > [data-ag-model-logo]');
+    const nativeIcon = trigger.querySelector(
+      ':scope > [data-testid="model-selector-icon"], :scope > img[data-icon]'
+    );
+
+    if (!brand) {
+      if (existingLogo) existingLogo.remove();
+      if (nativeIcon && nativeIcon.getAttribute('data-ag-logo-replaced') === '1') {
+        nativeIcon.style.removeProperty('display');
+        nativeIcon.removeAttribute('data-ag-logo-replaced');
+      }
+      return;
+    }
+
+    // Gemini 原生彩色图标存在时直接保留，不重复叠加
+    if (
+      brand === 'gemini' &&
+      nativeIcon &&
+      nativeIcon.tagName === 'IMG' &&
+      nativeIcon.getAttribute('src')
+    ) {
+      if (existingLogo) existingLogo.remove();
+      if (nativeIcon.getAttribute('data-ag-logo-replaced') === '1') {
+        nativeIcon.style.removeProperty('display');
+        nativeIcon.removeAttribute('data-ag-logo-replaced');
+      }
+      return;
+    }
+
+    if (nativeIcon && nativeIcon.getAttribute('data-ag-logo-replaced') !== '1') {
+      nativeIcon.setAttribute('data-ag-logo-replaced', '1');
+      nativeIcon.style.display = 'none';
+    }
+    if (existingLogo && existingLogo.getAttribute('data-ag-model-logo') === brand) {
+      return;
+    }
+    if (existingLogo) existingLogo.remove();
+    const logoNode = createAiBrandIconNode(brand, 14);
+    const labelEl = trigger.querySelector('[data-testid="model-selector-trigger-label"]');
+    if (labelEl) {
+      trigger.insertBefore(logoNode, labelEl);
+    } else if (nativeIcon) {
+      nativeIcon.after(logoNode);
+    } else {
+      trigger.prepend(logoNode);
+    }
+  }
+
+  const NON_MODEL_MENU_LABEL_RE =
+    /^(?:Orchestrator|Executor|Refresh|刷新|Manage(?:\s+models)?|管理模型|Add\s+model|添加模型|Settings|设置|Configure|配置|Auto|自动)$/i;
+
+  function isLikelyModelMenuContainer(menu) {
+    if (!menu || menu.nodeType !== 1) return false;
+    if (menu.matches && menu.matches('[data-testid="model-selector-panel"]')) return true;
+    if (menu.closest && menu.closest('[data-testid="model-selector-panel"]')) return true;
+    if (menu.querySelector && menu.querySelector('[data-testid^="model-selector-"]')) return true;
+    if (menu.querySelector && menu.querySelector('[data-model-label]')) return true;
+    return false;
+  }
+
+  function syncMenuItemBrandLogo(item) {
+    if (!item || item.nodeType !== 1) return;
+    if (
+      item.hasAttribute('data-ag-executor-row') ||
+      item.hasAttribute('data-ag-executor-option') ||
+      item.hasAttribute('data-ag-executor-family')
+    ) {
+      return;
+    }
+    const testid = item.getAttribute('data-testid') || '';
+    if (testid === 'model-selector-orchestrator' || testid === 'model-selector-executor') return;
+
+    const rawLabel = String(item.getAttribute('data-model-label') || item.textContent || '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!rawLabel || NON_MODEL_MENU_LABEL_RE.test(rawLabel)) return;
+
+    const brand = detectAiBrand(rawLabel);
+    const existingLogo = item.querySelector('[data-ag-model-logo]');
+    const contentWrap =
+      item.querySelector(':scope > span') || item;
+    const nativeIcon = contentWrap.querySelector(
+      ':scope > img[data-icon], :scope > [data-testid="model-selector-icon"], img[data-icon]'
+    );
+
+    if (!brand) {
+      if (existingLogo) existingLogo.remove();
+      if (nativeIcon && nativeIcon.getAttribute('data-ag-logo-replaced') === '1') {
+        nativeIcon.style.removeProperty('display');
+        nativeIcon.removeAttribute('data-ag-logo-replaced');
+      }
+      return;
+    }
+
+    if (
+      brand === 'gemini' &&
+      nativeIcon &&
+      nativeIcon.tagName === 'IMG' &&
+      nativeIcon.getAttribute('src')
+    ) {
+      if (existingLogo) existingLogo.remove();
+      if (nativeIcon.getAttribute('data-ag-logo-replaced') === '1') {
+        nativeIcon.style.removeProperty('display');
+        nativeIcon.removeAttribute('data-ag-logo-replaced');
+      }
+      return;
+    }
+
+    if (nativeIcon && nativeIcon.getAttribute('data-ag-logo-replaced') !== '1') {
+      nativeIcon.setAttribute('data-ag-logo-replaced', '1');
+      nativeIcon.style.display = 'none';
+    }
+    if (existingLogo && existingLogo.getAttribute('data-ag-model-logo') === brand) return;
+    if (existingLogo) existingLogo.remove();
+
+    const logoNode = createAiBrandIconNode(brand, 14);
+    if (nativeIcon && nativeIcon.parentElement) {
+      nativeIcon.after(logoNode);
+    } else {
+      contentWrap.prepend(logoNode);
+    }
+  }
+
+  function syncAllModelBrandLogos(root) {
+    const scope = root && root.querySelectorAll ? root : document;
+    try {
+      const triggers = scope.querySelectorAll('[data-testid="model-selector-trigger"]');
+      for (let i = 0; i < triggers.length; i++) syncTriggerBrandLogo(triggers[i]);
+
+      const panels = scope.querySelectorAll(
+        '[data-testid="model-selector-panel"], [role="menu"], [role="listbox"]'
+      );
+      for (let i = 0; i < panels.length; i++) {
+        const panel = panels[i];
+        if (!isLikelyModelMenuContainer(panel)) continue;
+        const items = panel.querySelectorAll(
+          '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [data-model-label]'
+        );
+        for (let j = 0; j < items.length; j++) syncMenuItemBrandLogo(items[j]);
+      }
+    } catch (e) {}
+  }
+
+  let brandLogoRafPending = false;
+  function scheduleBrandLogoSync() {
+    if (brandLogoRafPending) return;
+    brandLogoRafPending = true;
+    const run = () => {
+      brandLogoRafPending = false;
+      syncAllModelBrandLogos(document);
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 16);
+  }
+
+  function ensureBrandLogoObserverStarted() {
+    if (window.__ag_model_logo_observer) {
+      try {
+        window.__ag_model_logo_observer.disconnect();
+      } catch (e) {}
+      window.__ag_model_logo_observer = null;
+    }
+    if (!document.body || typeof MutationObserver === 'undefined') return;
+    const obs = new MutationObserver((mutations) => {
+      let dirty = false;
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
+        if (m.type === 'attributes' && (m.attributeName === 'data-model-label' || m.attributeName === 'aria-label')) {
+          if (m.target && m.target.matches && m.target.matches('[data-testid="model-selector-trigger"]')) {
+            dirty = true;
+            break;
+          }
+          continue;
+        }
+        if (m.type === 'childList') {
+          const t = m.target;
+          if (
+            t &&
+            t.nodeType === 1 &&
+            t.closest &&
+            t.closest('[data-testid="autoscroll-viewport"], [data-markdown-root], .prose')
+          ) {
+            continue;
+          }
+          if (
+            t &&
+            t.nodeType === 1 &&
+            t.closest &&
+            t.closest('[data-testid="model-selector-trigger"], [data-testid="model-selector-panel"]')
+          ) {
+            dirty = true;
+            break;
+          }
+          for (let j = 0; j < m.addedNodes.length; j++) {
+            const n = m.addedNodes[j];
+            if (n.nodeType !== 1) continue;
+            if (
+              (n.matches &&
+                n.matches(
+                  '[data-testid="model-selector-trigger"], [data-testid="model-selector-panel"], [role="menu"], [role="listbox"], [data-model-label]'
+                )) ||
+              (n.querySelector &&
+                n.querySelector(
+                  '[data-testid="model-selector-trigger"], [data-testid="model-selector-panel"], [data-model-label]'
+                ))
+            ) {
+              dirty = true;
+              break;
+            }
+          }
+          if (dirty) break;
+        }
+      }
+      if (dirty) scheduleBrandLogoSync();
+    });
+    obs.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-model-label', 'aria-label']
+    });
+    window.__ag_model_logo_observer = obs;
+    syncAllModelBrandLogos(document);
+  }
+
+  window.__ag_cleanup_fns.push(() => {
+    try {
+      if (window.__ag_model_logo_observer) {
+        window.__ag_model_logo_observer.disconnect();
+        window.__ag_model_logo_observer = null;
+      }
+      document.querySelectorAll('[data-ag-model-logo]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-logo-replaced="1"]').forEach((el) => {
+        el.style.removeProperty('display');
+        el.removeAttribute('data-ag-logo-replaced');
+      });
+    } catch (e) {}
+  });
+
+  if (document.body) {
+    ensureBrandLogoObserverStarted();
   }
 
   let scanBodyFn = null;
@@ -4788,6 +5185,7 @@
       if (document.body) {
         scanModelTooltipsInTree(document.body);
         ensureExecutorMenuObserverStarted();
+        ensureBrandLogoObserverStarted();
       }
       if (isI18nZh() && document.body) {
         ensureI18nEngineStarted();
@@ -4819,6 +5217,8 @@
     applyI18n: applyI18nEnabled,
     ensureMetricsPill,
     syncExecutorMenuRows,
+    syncAllModelBrandLogos,
+    detectAiBrand,
     _executorMenu: {
       formatExecutorOptionParts,
       formatExecutorOptionLabel,

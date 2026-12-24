@@ -23,7 +23,7 @@
 </div>
 
 > [!NOTE]
-> **原项目声明**：本项目基于 [Luofeng-Cloud/antigravity-api-patch](https://github.com/Luofeng-Cloud/antigravity-api-patch)（Apache-2.0 协议）进行二次开发与长期维护，版本号与 **Antigravity Desktop 官方客户端版本**保持对齐（当前已实测适配 **`2.43.1`**）。
+> **原项目声明**：本项目基于 [Luofeng-Cloud/antigravity-api-patch](https://github.com/Luofeng-Cloud/antigravity-api-patch)（Apache-2.0 协议）进行二次开发与长期维护，版本号采用 **`v<Antigravity版本>.<迭代号>`** 格式（当前对齐官方 **`2.43.1`**，迭代版 **`v2.43.1.1`**）。
 
 ---
 
@@ -72,7 +72,7 @@
 | **本地回环代理网关** | 监听 `127.0.0.1:50999`，支持 OpenAI Chat、OpenAI Responses (`/v1/responses`)、Anthropic Messages、Gemini Native 四协议翻译；内置 Cloud Code 容错透传、`thoughtSignature`/Claude `thinking` 签名自愈与 Gemini Long Decode 续传 | [`src/proxy.ts`](api_model_integration/src/proxy.ts)<br>[`src/proxy/`](api_model_integration/src/proxy) |
 | **32 个预设与 5 档思考路由** | 零 Python 依赖 YAML / `.env` 原子配置；支持 `Low / Medium / High / XHigh / Max` 五档与原生 `Orchestrator / Executor` 角色；捕获 HTTP 400/422 与流内错误自动降级并记忆 7 天；配置修改免重启热刷新 | [`src/hermes/`](api_model_integration/src/hermes)<br>[`src/customIpc.ts`](api_model_integration/src/customIpc.ts) |
 | **内置浏览器网页翻译** | 隔离世界无损 DOM 翻译，地址栏原生 `G文` 图标、`Alt+T` 快捷键、Google 优先 + Bing 自动回退，AI 浏览器子代理接管时自动静默 | [`src/browserTranslate.ts`](api_model_integration/src/browserTranslate.ts) |
-| **主题、汉化与实时指标** | 纯运行时 CDP 守护进程，支持 `贺岁新春` / `ios27` 液态玻璃 / `夏日暖橙` / `清透冰蓝` / `极夜炭灰` / `暗夜深蓝`；2,308 条 `2.43.1` 全量汉化词库（0ms 局内中英切换）与基于 `node:sqlite` 的 `tok/s / TTFT / 上下文水位 / 费用` 实时胶囊 | [`theme-patch/`](api_model_integration/theme-patch) |
+| **主题、图标、汉化与实时指标** | 纯运行时 CDP 守护进程，提供全厂商 AI 品牌模型图标（28 家 Logo，模型选择器按钮/下拉菜单/Executor 子菜单全覆盖）、`贺岁新春` / `ios27` 液态玻璃 / `夏日暖橙` / `清透冰蓝` / `极夜炭灰` / `暗夜深蓝`；2,308 条 `2.43.1` 全量汉化词库（0ms 局内中英切换）与基于 `node:sqlite` 的 `tok/s / TTFT / 上下文水位 / 费用` 实时胶囊 | [`theme-patch/`](api_model_integration/theme-patch) |
 | **可逆安全部署** | 增量 AST 修补 `app.asar` 与 `language_server.exe`，原厂备份外置至 `~/.gemini/antigravity/patch-backups`，内置 `--check` 预检、`--restore` 回滚与防误删护栏 | [`scripts/deploy.mjs`](api_model_integration/scripts/deploy.mjs) |
 
 ---

@@ -231,6 +231,14 @@ function rebuildBundleIfNeeded() {
     '暖橙': 'warm-paper',
     '清透冰蓝': 'ice-blue',
     '冰蓝': 'ice-blue',
+    'spring-festival': 'spring-festival',
+    '贺岁新春': 'spring-festival',
+    '新春': 'spring-festival',
+    '新春红': 'spring-festival',
+    '中国红': 'spring-festival',
+    spring: 'spring-festival',
+    cny: 'spring-festival',
+    'new-year': 'spring-festival',
     'ios-18': 'ios-27-mono',
     ios18: 'ios-27-mono',
     'ios-18-light': 'ios-27-mono',
@@ -252,6 +260,15 @@ function rebuildBundleIfNeeded() {
     'glass-dark-blue': 'dark-blue',
     '暗夜深蓝': 'dark-blue',
     '深蓝': 'dark-blue',
+    'dark-spring': 'dark-spring',
+    'spring-festival': 'dark-spring',
+    '贺岁新春': 'dark-spring',
+    '宫灯墨金': 'dark-spring',
+    '新春': 'dark-spring',
+    '新春暗夜': 'dark-spring',
+    spring: 'dark-spring',
+    cny: 'dark-spring',
+    'new-year': 'dark-spring',
     'ios-18': 'ios-27-mono',
     ios18: 'ios-27-mono',
     'ios-18-dark': 'ios-27-mono',
@@ -264,8 +281,8 @@ function rebuildBundleIfNeeded() {
     'ios27黑': 'ios-27-mono',
     'ios27黑白': 'ios-27-mono'
   };
-  const VALID_LIGHT_PRESETS = ['native', 'ios-27-mono', 'warm-paper', 'ice-blue'];
-  const VALID_DARK_PRESETS = ['native', 'ios-27-mono', 'dark-gray', 'dark-blue'];
+  const VALID_LIGHT_PRESETS = ['native', 'ios-27-mono', 'warm-paper', 'ice-blue', 'spring-festival'];
+  const VALID_DARK_PRESETS = ['native', 'ios-27-mono', 'dark-gray', 'dark-blue', 'dark-spring'];
   const rawPreset = String(userCfg.preset || 'native').trim();
   const preset = VALID_LIGHT_PRESETS.includes(rawPreset)
     ? rawPreset

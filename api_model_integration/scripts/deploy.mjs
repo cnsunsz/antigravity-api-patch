@@ -21,12 +21,14 @@ export const REQUIRED_BUILD_FILES = [
   'customIpc.js',
   'modelIdentity.js',
   'diagnostics.js',
+  'patchUpdate.js',
   'proxy.js',
   'hermes/dotenv.js',
   'hermes/yamlParser.js',
   'hermes/providerRegistry.js',
   'hermes/geminiNativeAdapter.js',
   'hermes/anthropicAdapter.js',
+  'hermes/xaiOAuth.js',
   'hermes/configLoader.js',
   'hermes/modelDiscovery.js',
   'hermes/configWriter.js',
@@ -749,6 +751,28 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
           'WARNING: patching a macOS .app in place invalidates its code signature, so macOS may report the app as damaged. Copy the .app bundle to a separate location and re-sign it ad hoc if you want to leave the official app untouched.',
         );
       const result = await deploy(options);
+      if (result.action === 'install') {
+        try {
+          const dataDir = path.join(resolveUserHome(), '.gemini', 'antigravity');
+          const metaPath = path.join(dataDir, 'patch-update.json');
+          let existing = {};
+          try {
+            existing = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+          } catch {
+            /* ignore missing meta */
+          }
+          const nextMeta = {
+            ...existing,
+            repo: existing.repo || process.env.ANTIGRAVITY_PATCH_REPO || 'cnsunsz/antigravity-api-patch',
+            sourceDir: path.resolve(PROJECT, '..'),
+            updatedAt: new Date().toISOString(),
+          };
+          fs.mkdirSync(dataDir, { recursive: true });
+          fs.writeFileSync(metaPath, `${JSON.stringify(nextMeta, null, 2)}\n`, 'utf8');
+        } catch {
+          /* 元信息写入失败不影响主部署流程 */
+        }
+      }
       console.log(
         `${result.action === 'check' ? 'CHECK PASSED (no files changed)' : result.action === 'restore' ? 'RESTORED' : 'PATCH INSTALLED'}: standalone ${result.version} at ${result.resources}`,
       );

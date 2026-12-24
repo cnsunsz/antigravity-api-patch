@@ -70,6 +70,7 @@ const subagentRouting_1 = require("./subagentRouting");
 const subagentModels_1 = require("./subagentModels");
 const reasoningReplay_1 = require("./reasoningReplay");
 const outboundProxy_1 = require("./outboundProxy");
+const xaiOAuth_1 = require("../hermes/xaiOAuth");
 const hasResponsesSubstantiveItem = (item) => {
     if (!item || typeof item !== 'object')
         return false;
@@ -636,6 +637,7 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                 let request;
                 let totalTimer;
                 let loggedHttpError = false;
+                let retriedXaiOAuthRefresh = false;
                 const abort = () => request?.destroy(new Error('Cancelled'));
                 try {
                     if (signal.aborted)
@@ -702,6 +704,21 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                             'Accept-Encoding': 'identity',
                             ...registry.getProviderHeaders(model.provider, model.apiKey, format, model.apiUrl),
                         };
+                        if (model.provider === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID || (0, xaiOAuth_1.isXaiGrokProxyUrl)(url.href)) {
+                            const xaiHome = (process.platform === 'win32' ? process.env.USERPROFILE || process.env.HOME : process.env.HOME) ||
+                                os.homedir();
+                            const xaiDataDir = path.join(xaiHome, '.gemini', 'antigravity');
+                            if (model.provider === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID) {
+                                const resolvedOAuth = await (0, xaiOAuth_1.resolveXaiOAuthAccessToken)(xaiDataDir);
+                                headers['Authorization'] = `Bearer ${resolvedOAuth.accessToken}`;
+                            }
+                            const requiredGrokHeaders = (0, xaiOAuth_1.getXaiGrokProxyHeadersFor)(url.href);
+                            for (const [hk, hv] of Object.entries(requiredGrokHeaders)) {
+                                const exists = Object.keys(headers).some((k) => k.toLowerCase() === hk.toLowerCase());
+                                if (!exists)
+                                    headers[hk] = hv;
+                            }
+                        }
                         if (model.gateway) {
                             const identity = conversationIdentity;
                             if (typeof identity === 'string' && identity.trim()) {
@@ -862,6 +879,23 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                             }
                             catch (diagnosticError) {
                                 electron_log_1.default.warn(`[Proxy] Failed to write upstream diagnostics: ${diagnosticError.message}`);
+                            }
+                            if (statusCode === 401 && !retriedXaiOAuthRefresh && model.provider === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID) {
+                                retriedXaiOAuthRefresh = true;
+                                try {
+                                    const xaiHome = (process.platform === 'win32' ? process.env.USERPROFILE || process.env.HOME : process.env.HOME) ||
+                                        os.homedir();
+                                    const refreshed = await (0, xaiOAuth_1.resolveXaiOAuthAccessToken)(path.join(xaiHome, '.gemini', 'antigravity'), {
+                                        forceRefresh: true,
+                                    });
+                                    headers['Authorization'] = `Bearer ${refreshed.accessToken}`;
+                                    electron_log_1.default.warn(`[Proxy] xAI OAuth token rejected (HTTP 401) for ${model.name}; refreshed token and retrying once`);
+                                    upstreamRes.destroy();
+                                    return { retry: true };
+                                }
+                                catch (refreshErr) {
+                                    electron_log_1.default.warn(`[Proxy] xAI OAuth token refresh failed after HTTP 401: ${refreshErr.message}`);
+                                }
                             }
                             if (statusCode === 400 &&
                                 !forceSignatureSentinel &&

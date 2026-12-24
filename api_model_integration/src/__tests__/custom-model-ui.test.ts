@@ -137,7 +137,7 @@ describe('Hermes standalone model settings panel in customPreload', () => {
     const f = await fixture();
     await vi.waitFor(() => expect(f.document.getElementById('agy-custom-models-section')).toBeTruthy());
     const section = f.document.getElementById('agy-custom-models-section')!;
-    expect(section.textContent).toContain('Hermes 模型接入（本地独立配置）');
+    expect(section.textContent).toContain('第三方模型接入');
     expect(f.document.getElementById('agy-hermes-paths')!.textContent).toContain('hermes_models.yaml (已就绪)');
     expect(f.document.getElementById('agy-hermes-paths')!.textContent).toContain('.env (已就绪)');
     const content = f.document.getElementById('agy-custom-models-content')!;

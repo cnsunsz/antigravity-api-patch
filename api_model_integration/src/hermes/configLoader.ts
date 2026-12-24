@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import type { CustomModel } from '../proxy';
 import type { NativeModelRole } from '../proxy/modelCatalog';
 import { getEnvPreferDotEnv, hasUsableSecret, loadHermesDotEnv } from './dotenv';
+import { readXaiOAuthStoredState, XAI_OAUTH_PROVIDER_ID } from './xaiOAuth';
 import {
   apiModeToFormat,
   canonicalApiMode,
@@ -161,6 +162,7 @@ function computeConfigFilesSignature(resolvedDir: string): string {
     singleFileStatSignature(path.join(resolvedDir, 'models.yaml')),
     singleFileStatSignature(path.join(resolvedDir, '.env')),
     singleFileStatSignature(path.join(resolvedDir, 'provider_models_cache.json')),
+    singleFileStatSignature(path.join(resolvedDir, 'xai_oauth.json')),
   ].join('|');
 }
 
@@ -216,6 +218,7 @@ function resolveYamlPath(dataDirectory: string): { yamlPath: string; exists: boo
 }
 
 function resolveCredential(
+  dataDirectory: string,
   providerId: string,
   entry: Record<string, unknown>,
   dotEnv: Record<string, string>,
@@ -227,6 +230,14 @@ function resolveCredential(
   }
   const preset = getHermesProvider(providerId);
   const baseUrlOverride = preset?.baseUrlEnvVar ? readEnvWithTracking(preset.baseUrlEnvVar, dotEnv, touchedEnv) : '';
+  if (providerId === XAI_OAUTH_PROVIDER_ID) {
+    const stored = readXaiOAuthStoredState(dataDirectory).state;
+    const oauthAccess = stored?.tokens.access_token?.trim() || '';
+    return {
+      apiKey: oauthAccess,
+      ...(baseUrlOverride ? { baseUrlOverride } : stored?.base_url ? { baseUrlOverride: stored.base_url } : {}),
+    };
+  }
   const explicitEnvKey = asString(entry.key_env ?? entry.api_key_env ?? entry.apiKeyEnv);
   if (explicitEnvKey) {
     const val = readEnvWithTracking(explicitEnvKey, dotEnv, touchedEnv);
@@ -650,7 +661,7 @@ function expandProviderBlock(
   const rawProvider = asString(entry.provider) || scopeKey;
   const providerId = normalizeProviderId(rawProvider) || 'custom';
   const preset = getHermesProvider(providerId);
-  const { apiKey, baseUrlOverride } = resolveCredential(providerId, entry, dotEnv, touchedEnv);
+  const { apiKey, baseUrlOverride } = resolveCredential(dataDirectory, providerId, entry, dotEnv, touchedEnv);
 
   const rawBaseUrl = expandEnvPlaceholders(
     asString(entry.base_url ?? entry.baseUrl ?? entry.url ?? entry.api) ||

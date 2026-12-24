@@ -256,6 +256,13 @@ describe('standalone Hermes addon', () => {
       'hermes:discover-models',
       'hermes:toggle-model',
       'hermes:update-model-thinking',
+      'hermes:xai-oauth-status',
+      'hermes:xai-oauth-start',
+      'hermes:xai-oauth-poll',
+      'hermes:xai-oauth-cancel',
+      'hermes:xai-oauth-logout',
+      'hermes:check-patch-update',
+      'hermes:apply-patch-update',
     ]);
     expect(fixture.exposed).toEqual({});
   });

@@ -58,6 +58,7 @@ const dotenv_1 = require("./dotenv");
 const yamlParser_1 = require("./yamlParser");
 const configLoader_1 = require("./configLoader");
 const modelDiscovery_1 = require("./modelDiscovery");
+const xaiOAuth_1 = require("./xaiOAuth");
 const reasoningPolicy_1 = require("./reasoningPolicy");
 function maskSecret(secret) {
     const trimmed = (secret || '').trim();
@@ -602,6 +603,13 @@ function buildStateFromEntry(dataDirectory, scopeKey, entry, isCustom, dotEnv) {
     const isBaseUrlOverridden = Boolean(resolvedUrl &&
         defaultBaseUrl &&
         resolvedUrl.replace(/\/+$/, '').toLowerCase() !== defaultBaseUrl.replace(/\/+$/, '').toLowerCase());
+    const oauthStatus = providerId === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID ? (0, xaiOAuth_1.getXaiOAuthPublicStatus)(dataDirectory) : undefined;
+    const effectiveHasKey = oauthStatus ? oauthStatus.authenticated : Boolean(secret);
+    const effectiveMaskedKey = oauthStatus
+        ? oauthStatus.authenticated
+            ? oauthStatus.email || oauthStatus.name || oauthStatus.maskedToken || '已登录 xAI 会员'
+            : ''
+        : maskSecret(secret);
     return {
         scopeKey,
         providerId,
@@ -615,9 +623,9 @@ function buildStateFromEntry(dataDirectory, scopeKey, entry, isCustom, dotEnv) {
         isBaseUrlOverridden,
         keyEnv,
         keyRequired: preset ? preset.keyRequired : true,
-        hasApiKey: Boolean(secret),
-        maskedKey: maskSecret(secret),
-        configured: Boolean(secret) || selectedModels.length > 0 || isCustom || isBaseUrlOverridden,
+        hasApiKey: effectiveHasKey,
+        maskedKey: effectiveMaskedKey,
+        configured: effectiveHasKey || selectedModels.length > 0 || isCustom || isBaseUrlOverridden,
         isCustom,
         enabled: entry.enabled !== false,
         selectedModels,
@@ -669,7 +677,19 @@ function listProviderStates(dataDirectory) {
             ? (0, dotenv_1.getEnvPreferDotEnv)(preset.baseUrlEnvVar, dotEnv)
             : '';
         const effectiveUrl = envBase || preset.defaultBaseUrl;
-        const cache = effectiveUrl ? (0, modelDiscovery_1.readDiscoveryCache)(dataDirectory, preset.id, effectiveUrl, secret) : undefined;
+        const oauthStatus = preset.id === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID ? (0, xaiOAuth_1.getXaiOAuthPublicStatus)(dataDirectory) : undefined;
+        const effectiveSecret = preset.id === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID
+            ? (0, xaiOAuth_1.readXaiOAuthStoredState)(dataDirectory).state?.tokens.access_token || ''
+            : secret;
+        const effectiveHasKey = oauthStatus ? oauthStatus.authenticated : Boolean(effectiveSecret);
+        const effectiveMaskedKey = oauthStatus
+            ? oauthStatus.authenticated
+                ? oauthStatus.email || oauthStatus.name || oauthStatus.maskedToken || '已登录 xAI 会员'
+                : ''
+            : maskSecret(effectiveSecret);
+        const cache = effectiveUrl
+            ? (0, modelDiscovery_1.readDiscoveryCache)(dataDirectory, preset.id, effectiveUrl, effectiveSecret)
+            : undefined;
         remainingBuiltins.push({
             scopeKey: preset.id,
             providerId: preset.id,
@@ -681,9 +701,9 @@ function listProviderStates(dataDirectory) {
             isBaseUrlOverridden: Boolean(envBase && envBase.replace(/\/+$/, '') !== preset.defaultBaseUrl.replace(/\/+$/, '')),
             keyEnv,
             keyRequired: preset.keyRequired,
-            hasApiKey: Boolean(secret),
-            maskedKey: maskSecret(secret),
-            configured: Boolean(secret),
+            hasApiKey: effectiveHasKey,
+            maskedKey: effectiveMaskedKey,
+            configured: effectiveHasKey,
             isCustom: false,
             enabled: true,
             selectedModels: [],
@@ -723,12 +743,17 @@ function resolveProviderSecretForDiscovery(dataDirectory, scopeKey, isCustom = f
         'chat_completions';
     const mergedHeaders = {
         ...(preset?.defaultHeaders || {}),
+        ...(providerId === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID ? (0, xaiOAuth_1.getXaiGrokProxyHeadersFor)(baseUrl) : {}),
         ...(entry ? pickStringRecord(entry.extra_headers ?? entry.extraHeaders) || {} : {}),
     };
     const allowUnauthorized = Boolean(entry && (entry.allow_unauthorized === true || entry.allowUnauthorized === true));
+    const resolvedApiKey = secret ||
+        (providerId === xaiOAuth_1.XAI_OAUTH_PROVIDER_ID
+            ? (0, xaiOAuth_1.readXaiOAuthStoredState)(dataDirectory).state?.tokens.access_token || ''
+            : '');
     return {
         providerId,
-        apiKey: secret,
+        apiKey: resolvedApiKey,
         baseUrl,
         apiMode,
         ...(Object.keys(mergedHeaders).length ? { headers: mergedHeaders } : {}),

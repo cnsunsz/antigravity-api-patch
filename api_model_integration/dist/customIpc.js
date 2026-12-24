@@ -1117,8 +1117,27 @@ function registerCustomModelHandlers() {
             const resolved = (0, configWriter_1.resolveProviderSecretForDiscovery)(dataDir, scopeKey, isCustom);
             const typedKey = typeof input.apiKey === 'string' ? input.apiKey.trim() : '';
             const useTypedKey = Boolean(typedKey) && typedKey !== (0, configWriter_1.maskSecret)(resolved.apiKey) && !/^\*{4,}$/.test(typedKey);
-            const apiKey = useTypedKey ? typedKey : resolved.apiKey;
-            const baseUrl = typeof input.baseUrl === 'string' && input.baseUrl.trim() ? input.baseUrl.trim() : resolved.baseUrl;
+            let apiKey = useTypedKey ? typedKey : resolved.apiKey;
+            let baseUrl = typeof input.baseUrl === 'string' && input.baseUrl.trim() ? input.baseUrl.trim() : resolved.baseUrl;
+            let mergedHeaders = resolved.headers ? { ...resolved.headers } : undefined;
+            if (resolved.providerId === 'xai-oauth' && !useTypedKey) {
+                try {
+                    // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
+                    const xaiOAuth = require('./hermes/xaiOAuth');
+                    const oauthCred = await xaiOAuth.resolveXaiOAuthAccessToken(dataDir);
+                    apiKey = oauthCred.accessToken;
+                    if (!baseUrl)
+                        baseUrl = oauthCred.baseUrl;
+                    mergedHeaders = { ...oauthCred.headers, ...(mergedHeaders || {}) };
+                }
+                catch (oauthErr) {
+                    return {
+                        success: false,
+                        models: [],
+                        error: oauthErr instanceof Error ? oauthErr.message : String(oauthErr),
+                    };
+                }
+            }
             const rawInputMode = typeof input.apiMode === 'string' && input.apiMode.trim() ? input.apiMode.trim() : '';
             const apiMode = (rawInputMode ? (0, providerRegistry_1.canonicalApiMode)(rawInputMode) : undefined) || resolved.apiMode;
             const discovery = await (0, modelDiscovery_1.discoverProviderModels)({
@@ -1128,7 +1147,7 @@ function registerCustomModelHandlers() {
                 baseUrl,
                 apiKey,
                 apiMode,
-                headers: resolved.headers,
+                headers: mergedHeaders,
                 allowUnauthorized: typeof input.allowUnauthorized === 'boolean' ? input.allowUnauthorized : resolved.allowUnauthorized,
                 forceRefresh: input.forceRefresh !== false,
             });
@@ -1175,6 +1194,154 @@ function registerCustomModelHandlers() {
         }
         catch (error) {
             return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    // --- xAI Grok 会员 OAuth (SuperGrok / X Premium+) 登录通道 ---
+    const loadXaiOAuthMod = () => {
+        try {
+            // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
+            return require('./hermes/xaiOAuth');
+        }
+        catch {
+            return undefined;
+        }
+    };
+    electron_1.ipcMain.handle('hermes:xai-oauth-status', async () => {
+        try {
+            const mod = loadXaiOAuthMod();
+            if (!mod)
+                return { success: false, error: 'xAI 会员登录模块不可用。' };
+            return { success: true, oauth: mod.getXaiOAuthPublicStatus(dataDir) };
+        }
+        catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    electron_1.ipcMain.handle('hermes:xai-oauth-start', async () => {
+        try {
+            const mod = loadXaiOAuthMod();
+            if (!mod)
+                return { success: false, error: 'xAI 会员登录模块不可用。' };
+            const session = await mod.startXaiOAuthDeviceLogin(dataDir);
+            if (session.verificationUriComplete && typeof electron_1.shell?.openExternal === 'function') {
+                void Promise.resolve(electron_1.shell.openExternal(session.verificationUriComplete)).catch(() => {
+                    /* 浏览器拉起失败时用户仍可从界面复制链接手动打开 */
+                });
+            }
+            return { success: true, session };
+        }
+        catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    electron_1.ipcMain.handle('hermes:xai-oauth-poll', async (event, rawSessionId) => {
+        try {
+            const mod = loadXaiOAuthMod();
+            if (!mod)
+                return { success: false, error: 'xAI 会员登录模块不可用。' };
+            const sessionId = typeof rawSessionId === 'string' ? rawSessionId.trim() : '';
+            if (!sessionId)
+                return { success: false, error: '缺少登录会话 ID。' };
+            const session = mod.getXaiOAuthDeviceLoginStatus(sessionId);
+            if (!session)
+                return { success: false, error: '登录会话不存在或已失效。' };
+            if (session.status === 'success') {
+                const status = buildStatusResponse(dataDir);
+                const liveRefresh = await refreshLiveAntigravityModels(event?.sender);
+                return {
+                    success: true,
+                    session,
+                    oauth: mod.getXaiOAuthPublicStatus(dataDir),
+                    providers: (0, configWriter_1.listProviderStates)(dataDir),
+                    status,
+                    liveRefresh,
+                };
+            }
+            return { success: true, session };
+        }
+        catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    electron_1.ipcMain.handle('hermes:xai-oauth-cancel', async (_event, rawSessionId) => {
+        try {
+            const mod = loadXaiOAuthMod();
+            if (!mod)
+                return { success: false, error: 'xAI 会员登录模块不可用。' };
+            const sessionId = typeof rawSessionId === 'string' ? rawSessionId.trim() : '';
+            if (sessionId)
+                mod.cancelXaiOAuthDeviceLogin(sessionId);
+            return { success: true };
+        }
+        catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    electron_1.ipcMain.handle('hermes:xai-oauth-logout', async (event) => {
+        try {
+            const mod = loadXaiOAuthMod();
+            if (!mod)
+                return { success: false, error: 'xAI 会员登录模块不可用。' };
+            mod.logoutXaiOAuth(dataDir);
+            const status = buildStatusResponse(dataDir);
+            const liveRefresh = await refreshLiveAntigravityModels(event?.sender);
+            return {
+                success: true,
+                oauth: mod.getXaiOAuthPublicStatus(dataDir),
+                providers: (0, configWriter_1.listProviderStates)(dataDir),
+                status,
+                liveRefresh,
+            };
+        }
+        catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    // --- 个人 GitHub 仓库补丁自动检查与一键更新通道 ---
+    const loadPatchUpdateMod = () => {
+        try {
+            // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
+            return require('./patchUpdate');
+        }
+        catch {
+            return undefined;
+        }
+    };
+    electron_1.ipcMain.handle('hermes:check-patch-update', async (_event, rawInput) => {
+        try {
+            const mod = loadPatchUpdateMod();
+            if (!mod)
+                return { ok: false, hasUpdate: false, error: '补丁更新模块不可用。' };
+            const input = asRecord(rawInput);
+            return await mod.checkPatchUpdate(dataDir, { force: input.force === true });
+        }
+        catch (error) {
+            return { ok: false, hasUpdate: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    });
+    electron_1.ipcMain.handle('hermes:apply-patch-update', async (_event, rawInput) => {
+        try {
+            const mod = loadPatchUpdateMod();
+            if (!mod)
+                return { ok: false, error: '补丁更新模块不可用。' };
+            const input = asRecord(rawInput);
+            const releaseUrl = typeof input.releaseUrl === 'string' ? input.releaseUrl.trim() : undefined;
+            if (input.openReleaseOnly === true && releaseUrl && typeof electron_1.shell?.openExternal === 'function') {
+                await electron_1.shell.openExternal(releaseUrl);
+                return { ok: true, openedReleaseUrl: true, releaseUrl };
+            }
+            const res = mod.triggerPatchSelfUpdate(dataDir, {
+                force: input.force === true,
+                ...(releaseUrl ? { releaseUrl } : {}),
+            });
+            if (!res.ok && res.releaseUrl && typeof electron_1.shell?.openExternal === 'function') {
+                await electron_1.shell.openExternal(res.releaseUrl);
+                return { ...res, ok: true, openedReleaseUrl: true };
+            }
+            return res;
+        }
+        catch (error) {
+            return { ok: false, error: error instanceof Error ? error.message : String(error) };
         }
     });
 }

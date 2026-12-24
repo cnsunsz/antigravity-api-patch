@@ -37,6 +37,12 @@ import {
 } from './configLoader';
 import type { NativeModelRole } from '../proxy/modelCatalog';
 import { lookupCachedSupportedEfforts, readDiscoveryCache, type DiscoveredModel } from './modelDiscovery';
+import {
+  getXaiGrokProxyHeadersFor,
+  getXaiOAuthPublicStatus,
+  readXaiOAuthStoredState,
+  XAI_OAUTH_PROVIDER_ID,
+} from './xaiOAuth';
 import { configureReasoningPolicyStorage, getProviderEffortRouteMap, type EffortRoutePreview } from './reasoningPolicy';
 
 export type LogicalThinkingMode = 'multi' | 'fixed' | 'off';
@@ -683,6 +689,14 @@ function buildStateFromEntry(
     resolvedUrl.replace(/\/+$/, '').toLowerCase() !== defaultBaseUrl.replace(/\/+$/, '').toLowerCase(),
   );
 
+  const oauthStatus = providerId === XAI_OAUTH_PROVIDER_ID ? getXaiOAuthPublicStatus(dataDirectory) : undefined;
+  const effectiveHasKey = oauthStatus ? oauthStatus.authenticated : Boolean(secret);
+  const effectiveMaskedKey = oauthStatus
+    ? oauthStatus.authenticated
+      ? oauthStatus.email || oauthStatus.name || oauthStatus.maskedToken || '已登录 xAI 会员'
+      : ''
+    : maskSecret(secret);
+
   return {
     scopeKey,
     providerId,
@@ -697,9 +711,9 @@ function buildStateFromEntry(
     isBaseUrlOverridden,
     keyEnv,
     keyRequired: preset ? preset.keyRequired : true,
-    hasApiKey: Boolean(secret),
-    maskedKey: maskSecret(secret),
-    configured: Boolean(secret) || selectedModels.length > 0 || isCustom || isBaseUrlOverridden,
+    hasApiKey: effectiveHasKey,
+    maskedKey: effectiveMaskedKey,
+    configured: effectiveHasKey || selectedModels.length > 0 || isCustom || isBaseUrlOverridden,
     isCustom,
     enabled: entry.enabled !== false,
     selectedModels,
@@ -753,7 +767,20 @@ export function listProviderStates(dataDirectory: string): ProviderUiState[] {
         ? getEnvPreferDotEnv(preset.baseUrlEnvVar, dotEnv)
         : '';
     const effectiveUrl = envBase || preset.defaultBaseUrl;
-    const cache = effectiveUrl ? readDiscoveryCache(dataDirectory, preset.id, effectiveUrl, secret) : undefined;
+    const oauthStatus = preset.id === XAI_OAUTH_PROVIDER_ID ? getXaiOAuthPublicStatus(dataDirectory) : undefined;
+    const effectiveSecret =
+      preset.id === XAI_OAUTH_PROVIDER_ID
+        ? readXaiOAuthStoredState(dataDirectory).state?.tokens.access_token || ''
+        : secret;
+    const effectiveHasKey = oauthStatus ? oauthStatus.authenticated : Boolean(effectiveSecret);
+    const effectiveMaskedKey = oauthStatus
+      ? oauthStatus.authenticated
+        ? oauthStatus.email || oauthStatus.name || oauthStatus.maskedToken || '已登录 xAI 会员'
+        : ''
+      : maskSecret(effectiveSecret);
+    const cache = effectiveUrl
+      ? readDiscoveryCache(dataDirectory, preset.id, effectiveUrl, effectiveSecret)
+      : undefined;
     remainingBuiltins.push({
       scopeKey: preset.id,
       providerId: preset.id,
@@ -767,9 +794,9 @@ export function listProviderStates(dataDirectory: string): ProviderUiState[] {
       ),
       keyEnv,
       keyRequired: preset.keyRequired,
-      hasApiKey: Boolean(secret),
-      maskedKey: maskSecret(secret),
-      configured: Boolean(secret),
+      hasApiKey: effectiveHasKey,
+      maskedKey: effectiveMaskedKey,
+      configured: effectiveHasKey,
       isCustom: false,
       enabled: true,
       selectedModels: [],
@@ -827,13 +854,19 @@ export function resolveProviderSecretForDiscovery(
 
   const mergedHeaders = {
     ...(preset?.defaultHeaders || {}),
+    ...(providerId === XAI_OAUTH_PROVIDER_ID ? getXaiGrokProxyHeadersFor(baseUrl) : {}),
     ...(entry ? pickStringRecord(entry.extra_headers ?? entry.extraHeaders) || {} : {}),
   };
   const allowUnauthorized = Boolean(entry && (entry.allow_unauthorized === true || entry.allowUnauthorized === true));
+  const resolvedApiKey =
+    secret ||
+    (providerId === XAI_OAUTH_PROVIDER_ID
+      ? readXaiOAuthStoredState(dataDirectory).state?.tokens.access_token || ''
+      : '');
 
   return {
     providerId,
-    apiKey: secret,
+    apiKey: resolvedApiKey,
     baseUrl,
     apiMode,
     ...(Object.keys(mergedHeaders).length ? { headers: mergedHeaders } : {}),

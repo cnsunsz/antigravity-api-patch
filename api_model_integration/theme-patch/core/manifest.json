@@ -4,16 +4,16 @@
   "fullMetricsNodeVersion": "22.13.0",
   "files": {
     "daemon.mjs": {
-      "sha256": "d9f689a412899bc10d0a9b712b9cbfe48b2ec07e8a358b63309c4cb954caf170",
-      "bytes": 91239
+      "sha256": "a3454f17c38f5c3f2d3ddc28a3b61bd32719b8ecab4b9e1b9aa35795833bdeb5",
+      "bytes": 91841
     },
     "runtime.js": {
-      "sha256": "435735257a1501af69f7278c331704dc05b78e9bfa35d659b6d16f80c680f4d1",
-      "bytes": 198469
+      "sha256": "7f1873d148b33fee3aadcda3972a7a948dd09a65dc98e71cc5c91cf57b802944",
+      "bytes": 199839
     },
     "theme.css": {
-      "sha256": "d6591bd8d6d90ff9b8c619245ed2cdef708f978833d2431905deeba462acc390",
-      "bytes": 155028
+      "sha256": "084a3da93eac91952faed1727c5d7188b58747f6d05731fb18cfa6cd97b299ae",
+      "bytes": 163907
     },
     "i18n.json": {
       "sha256": "9f1676b7c9ca6447843489622484c5ec2ee8243a72878dc0543232b5e685dc7a",

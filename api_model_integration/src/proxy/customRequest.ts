@@ -50,6 +50,12 @@ import { subagentRouting, SubagentRoutingError } from './subagentRouting';
 import { resolveConfiguredSubagentModel } from './subagentModels';
 import { reasoningReplayCache } from './reasoningReplay';
 import { resolveOutboundAgent } from './outboundProxy';
+import {
+  getXaiGrokProxyHeadersFor,
+  isXaiGrokProxyUrl,
+  resolveXaiOAuthAccessToken,
+  XAI_OAUTH_PROVIDER_ID,
+} from '../hermes/xaiOAuth';
 
 const hasResponsesSubstantiveItem = (item: UpstreamJsonPayload['item']): boolean => {
   if (!item || typeof item !== 'object') return false;
@@ -672,6 +678,7 @@ export async function runCustomModelRequest(
         let request: http.ClientRequest | undefined;
         let totalTimer: ReturnType<typeof setTimeout> | undefined;
         let loggedHttpError = false;
+        let retriedXaiOAuthRefresh = false;
         const abort = () => request?.destroy(new Error('Cancelled'));
         try {
           if (signal.aborted) break;
@@ -754,6 +761,21 @@ export async function runCustomModelRequest(
               'Accept-Encoding': 'identity',
               ...registry.getProviderHeaders(model.provider, model.apiKey, format, model.apiUrl),
             };
+            if (model.provider === XAI_OAUTH_PROVIDER_ID || isXaiGrokProxyUrl(url.href)) {
+              const xaiHome =
+                (process.platform === 'win32' ? process.env.USERPROFILE || process.env.HOME : process.env.HOME) ||
+                os.homedir();
+              const xaiDataDir = path.join(xaiHome, '.gemini', 'antigravity');
+              if (model.provider === XAI_OAUTH_PROVIDER_ID) {
+                const resolvedOAuth = await resolveXaiOAuthAccessToken(xaiDataDir);
+                headers['Authorization'] = `Bearer ${resolvedOAuth.accessToken}`;
+              }
+              const requiredGrokHeaders = getXaiGrokProxyHeadersFor(url.href);
+              for (const [hk, hv] of Object.entries(requiredGrokHeaders)) {
+                const exists = Object.keys(headers).some((k) => k.toLowerCase() === hk.toLowerCase());
+                if (!exists) headers[hk] = hv;
+              }
+            }
             if (model.gateway) {
               const identity = conversationIdentity;
               if (typeof identity === 'string' && identity.trim()) {
@@ -942,6 +964,25 @@ export async function runCustomModelRequest(
                 );
               } catch (diagnosticError) {
                 log.warn(`[Proxy] Failed to write upstream diagnostics: ${(diagnosticError as Error).message}`);
+              }
+              if (statusCode === 401 && !retriedXaiOAuthRefresh && model.provider === XAI_OAUTH_PROVIDER_ID) {
+                retriedXaiOAuthRefresh = true;
+                try {
+                  const xaiHome =
+                    (process.platform === 'win32' ? process.env.USERPROFILE || process.env.HOME : process.env.HOME) ||
+                    os.homedir();
+                  const refreshed = await resolveXaiOAuthAccessToken(path.join(xaiHome, '.gemini', 'antigravity'), {
+                    forceRefresh: true,
+                  });
+                  headers['Authorization'] = `Bearer ${refreshed.accessToken}`;
+                  log.warn(`[Proxy] xAI OAuth token rejected (HTTP 401) for ${model.name}; refreshed token and retrying once`);
+                  upstreamRes.destroy();
+                  return { retry: true as const };
+                } catch (refreshErr) {
+                  log.warn(
+                    `[Proxy] xAI OAuth token refresh failed after HTTP 401: ${(refreshErr as Error).message}`,
+                  );
+                }
               }
               if (
                 statusCode === 400 &&

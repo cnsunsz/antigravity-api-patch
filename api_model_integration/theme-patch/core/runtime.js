@@ -473,6 +473,7 @@
     NATIVE: 'native',
     ICE_BLUE: 'ice-blue',
     WARM_PAPER: 'warm-paper',
+    SPRING_FESTIVAL: 'spring-festival',
     IOS_18: 'ios-18',
     IOS_27: 'ios-27',
     IOS_27_WARM: 'ios-27-warm',
@@ -480,12 +481,13 @@
     LEGACY_HIGH_CONTRAST: 'high-contrast'
   };
 
-  const VALID_LIGHT_PRESETS = ['native', 'ios-27-mono', 'warm-paper', 'ice-blue'];
-  const VALID_DARK_PRESETS = ['native', 'ios-27-mono', 'dark-gray', 'dark-blue'];
+  const VALID_LIGHT_PRESETS = ['native', 'ios-27-mono', 'warm-paper', 'ice-blue', 'spring-festival'];
+  const VALID_DARK_PRESETS = ['native', 'ios-27-mono', 'dark-gray', 'dark-blue', 'dark-spring'];
   const ALL_CUSTOM_PRESET_NAMES = new Set([
     ...Object.values(PRESETS),
     'dark-gray',
     'dark-blue',
+    'dark-spring',
     'ios27-warm',
     'ios27-mono',
     'ios27',
@@ -500,6 +502,10 @@
     '暖橙',
     '清透冰蓝',
     '冰蓝',
+    '贺岁新春',
+    '新春',
+    '宫灯墨金',
+    '中国红',
     '极夜炭灰',
     '炭灰',
     '暗夜深蓝',
@@ -521,6 +527,18 @@
       return PRESETS.WARM_PAPER;
     }
     if (v === PRESETS.ICE_BLUE || v === '清透冰蓝' || v === '冰蓝') return PRESETS.ICE_BLUE;
+    if (
+      low === PRESETS.SPRING_FESTIVAL ||
+      low === 'spring' ||
+      low === 'cny' ||
+      low === 'new-year' ||
+      v === '贺岁新春' ||
+      v === '新春' ||
+      v === '新春红' ||
+      v === '中国红'
+    ) {
+      return PRESETS.SPRING_FESTIVAL;
+    }
     if (
       low === PRESETS.IOS_27_MONO ||
       low === PRESETS.IOS_27 ||
@@ -550,6 +568,19 @@
     }
     if (v === 'dark-blue' || v === '暗夜深蓝' || v === '深蓝' || v === 'glass-dark-blue' || v === '深海玻璃') return 'dark-blue';
     if (
+      low === 'dark-spring' ||
+      low === 'spring-festival' ||
+      low === 'spring' ||
+      low === 'cny' ||
+      low === 'new-year' ||
+      v === '贺岁新春' ||
+      v === '宫灯墨金' ||
+      v === '新春' ||
+      v === '新春暗夜'
+    ) {
+      return 'dark-spring';
+    }
+    if (
       low === PRESETS.IOS_27_MONO ||
       low === PRESETS.IOS_27 ||
       low === PRESETS.IOS_18 ||
@@ -572,6 +603,7 @@
     [PRESETS.NATIVE]: 'native',
     [PRESETS.WARM_PAPER]: 'dark-gray',
     [PRESETS.ICE_BLUE]: 'dark-blue',
+    [PRESETS.SPRING_FESTIVAL]: 'dark-spring',
     [PRESETS.IOS_27_MONO]: PRESETS.IOS_27_MONO
   };
 
@@ -579,6 +611,7 @@
     native: PRESETS.NATIVE,
     'dark-gray': PRESETS.WARM_PAPER,
     'dark-blue': PRESETS.ICE_BLUE,
+    'dark-spring': PRESETS.SPRING_FESTIVAL,
     [PRESETS.IOS_27_MONO]: PRESETS.IOS_27_MONO
   };
 
@@ -1612,8 +1645,10 @@
       native: '原生',
       warmPaper: '夏日暖橙',
       iceBlue: '清透冰蓝',
+      springFestival: '贺岁新春',
       darkGray: '极夜炭灰',
       darkBlue: '暗夜深蓝',
+      darkSpring: '贺岁新春',
       glassTitle: 'Liquid Glass 玻璃透明度',
       glassDesc: '实时热调节 ios27 液态玻璃通透质感（超透 ↔ 雾化）',
       glassEdgeLow: '超透',
@@ -1641,8 +1676,10 @@
       native: 'Native',
       warmPaper: 'Warm Paper',
       iceBlue: 'Ice Blue',
+      springFestival: 'Spring Festival',
       darkGray: 'Dark Gray',
       darkBlue: 'Dark Blue',
+      darkSpring: 'Spring Night',
       glassTitle: 'Liquid Glass Opacity',
       glassDesc: 'Adjust ios27 Liquid Glass translucency in real time (Clear ↔ Frosted)',
       glassEdgeLow: 'Clear',
@@ -1684,9 +1721,11 @@
     setText('[data-ag-set-preset="native"]', t.native);
     setText('[data-ag-set-preset="warm-paper"]', t.warmPaper);
     setText('[data-ag-set-preset="ice-blue"]', t.iceBlue);
+    setText('[data-ag-set-preset="spring-festival"]', t.springFestival);
     setText('[data-ag-set-dark-preset="native"]', t.native);
     setText('[data-ag-set-dark-preset="dark-gray"]', t.darkGray);
     setText('[data-ag-set-dark-preset="dark-blue"]', t.darkBlue);
+    setText('[data-ag-set-dark-preset="dark-spring"]', t.darkSpring);
     setText('[data-ag-lbl="glassTitle"]', t.glassTitle);
     setText('[data-ag-lbl="glassDesc"]', t.glassDesc);
     setText('[data-ag-lbl="glassEdgeLow"]', t.glassEdgeLow);
@@ -1787,7 +1826,7 @@
       if (!dialog) return;
       const existingRow = dialog.querySelector('#ag-settings-preset-row');
       if (existingRow) {
-        if (existingRow.getAttribute('data-ag-ver') === 'theme-switcher-v10') {
+        if (existingRow.getAttribute('data-ag-ver') === 'theme-switcher-v11') {
           const prevRow = existingRow.previousElementSibling;
           if (prevRow) {
             mountThemeRowLangSwitch(prevRow, null);
@@ -1817,7 +1856,7 @@
       const row = document.createElement('div');
       row.id = 'ag-settings-preset-row';
       row.className = 'ag-settings-preset-row';
-      row.setAttribute('data-ag-ver', 'theme-switcher-v10');
+      row.setAttribute('data-ag-ver', 'theme-switcher-v11');
       row.innerHTML =
         '<div class="ag-settings-preset-main">' +
         '<div class="ag-settings-preset-info">' +
@@ -1831,12 +1870,14 @@
         '<button type="button" class="ag-tt-preset-btn" data-ag-set-preset="ios-27-mono">ios27</button>' +
         '<button type="button" class="ag-tt-preset-btn" data-ag-set-preset="warm-paper">夏日暖橙</button>' +
         '<button type="button" class="ag-tt-preset-btn" data-ag-set-preset="ice-blue">清透冰蓝</button>' +
+        '<button type="button" class="ag-tt-preset-btn" data-ag-set-preset="spring-festival">贺岁新春</button>' +
         '</div>' +
         '<div class="ag-tt-preset-group ag-settings-preset-btns ag-preset-dark-only">' +
         '<button type="button" class="ag-tt-preset-btn" data-ag-set-dark-preset="native">原生</button>' +
         '<button type="button" class="ag-tt-preset-btn" data-ag-set-dark-preset="ios-27-mono">ios27</button>' +
         '<button type="button" class="ag-tt-preset-btn" data-ag-set-dark-preset="dark-gray">极夜炭灰</button>' +
         '<button type="button" class="ag-tt-preset-btn" data-ag-set-dark-preset="dark-blue">暗夜深蓝</button>' +
+        '<button type="button" class="ag-tt-preset-btn" data-ag-set-dark-preset="dark-spring">贺岁新春</button>' +
         '</div>' +
         '</div>' +
         '</div>' +

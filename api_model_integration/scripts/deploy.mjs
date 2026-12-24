@@ -50,6 +50,7 @@ export const REQUIRED_BUILD_FILES = [
   'proxy/modelUtils.js',
   'proxy/modelCatalog.js',
   'proxy/cloudCodeRouting.js',
+  'proxy/outboundProxy.js',
   'proxy/translators/utils.js',
   'proxy/translators/images.js',
 ];

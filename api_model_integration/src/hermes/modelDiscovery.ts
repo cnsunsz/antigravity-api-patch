@@ -8,6 +8,7 @@ import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as https from 'node:https';
 import * as path from 'node:path';
+import { resolveOutboundAgent } from '../proxy/outboundProxy';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   apiModeToFormat,
@@ -301,6 +302,7 @@ function fetchJsonOnce(
     }
 
     const transport = parsed.protocol === 'https:' ? https : http;
+    const agent = resolveOutboundAgent(parsed, { freshSocket: true });
     const req = transport.request(
       parsed,
       {
@@ -310,7 +312,7 @@ function fetchJsonOnce(
           'User-Agent': 'Antigravity-Hermes/1.0',
           ...requestHeaders,
         },
-        agent: false,
+        agent: agent ?? false,
         timeout: timeoutMs,
         ...(parsed.protocol === 'https:' ? { rejectUnauthorized: !allowUnauthorized } : {}),
       },

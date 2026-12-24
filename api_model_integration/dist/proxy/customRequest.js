@@ -69,6 +69,7 @@ const modelUtils_1 = require("./modelUtils");
 const subagentRouting_1 = require("./subagentRouting");
 const subagentModels_1 = require("./subagentModels");
 const reasoningReplay_1 = require("./reasoningReplay");
+const outboundProxy_1 = require("./outboundProxy");
 const hasResponsesSubstantiveItem = (item) => {
     if (!item || typeof item !== 'object')
         return false;
@@ -823,11 +824,12 @@ async function runCustomModelRequest(res, primary, originalBody, isStream, allMo
                         const idleTimeoutMs = model.idleTimeout ?? model.timeout ?? 120000;
                         let activeUpstreamRes;
                         const upstreamRes = await new Promise((resolve, reject) => {
+                            const agent = (0, outboundProxy_1.resolveOutboundAgent)(url, { freshSocket });
                             request = (url.protocol === 'https:' ? https : http).request(url, {
                                 method: 'POST',
                                 headers,
                                 rejectUnauthorized: !model.allowUnauthorized,
-                                ...(freshSocket ? { agent: false } : {}),
+                                ...(agent !== undefined ? { agent } : {}),
                             }, (resMsg) => {
                                 activeUpstreamRes = resMsg;
                                 resolve(resMsg);

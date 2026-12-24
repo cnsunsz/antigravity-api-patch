@@ -90,6 +90,17 @@ function trackUpstream(request) {
     if (stoppingProxy)
         request.destroy();
 }
+/** 按需加载出站代理适配模块，兼容未 stub 该模块的 vm 单元测试。 */
+function getOutboundAgentForTarget(targetUrl, freshSocket = false) {
+    try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
+        const mod = require('./proxy/outboundProxy');
+        return mod.resolveOutboundAgent(targetUrl, { freshSocket });
+    }
+    catch {
+        return freshSocket ? false : undefined;
+    }
+}
 function stopUpstreams() {
     for (const request of upstreamRequests)
         request.destroy();
@@ -461,10 +472,11 @@ function forwardCloudCodeCatalog(req, res, body, targetUrl, retriedTransport = f
         res.end(JSON.stringify(customCloudCodeCatalog(effectiveCatalog)));
     };
     let responseReceived = false;
+    const catalogAgent = getOutboundAgentForTarget(parsedUrl, retriedTransport);
     const googleReq = https.request(parsedUrl, {
         method: req.method,
         headers: fwdHeaders,
-        ...(retriedTransport ? { agent: false } : {}),
+        ...(catalogAgent !== undefined ? { agent: catalogAgent } : {}),
     }, (googleRes) => {
         responseReceived = true;
         const chunks = [];
@@ -575,7 +587,12 @@ function forwardCloudCodeExperiments(req, res, body, targetUrl, roleIds) {
         res.writeHead(status, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: { message } }));
     };
-    const googleReq = https.request(parsedUrl, { method: req.method, headers: fwdHeaders }, (googleRes) => {
+    const experimentsAgent = getOutboundAgentForTarget(parsedUrl);
+    const googleReq = https.request(parsedUrl, {
+        method: req.method,
+        headers: fwdHeaders,
+        ...(experimentsAgent !== undefined ? { agent: experimentsAgent } : {}),
+    }, (googleRes) => {
         const chunks = [];
         let length = 0;
         let overflow = false;
@@ -1173,12 +1190,13 @@ function forwardToGoogle(req, res, reqBody, nativeSubagent, cloudCodeOrigin, ret
     }
     if (nativeSubagent)
         headers['accept-encoding'] = 'identity';
+    const forwardAgent = getOutboundAgentForTarget(parsedUrl, isGeneration || retriedTransport);
     const options = {
         method: req.method,
         headers: headers,
         // Generation streams often wait tens of seconds during thinking; use a fresh
         // socket so pooled idle connections dropped by TUN/NAT nodes never stall turns.
-        ...(isGeneration || retriedTransport ? { agent: false } : {}),
+        ...(forwardAgent !== undefined ? { agent: forwardAgent } : {}),
     };
     let nativeResponse;
     let responseReceived = false;
@@ -1486,12 +1504,15 @@ function downloadFileContent(url, authHeader) {
             reject(new Error('Authenticated file downloads require a Google API HTTPS URL'));
             return;
         }
+        const downloadAgent = getOutboundAgentForTarget(u);
         const request = https.request({
             hostname: u.hostname,
+            ...(u.port ? { port: u.port } : {}),
             path: u.pathname + u.search,
             method: 'GET',
             headers: { Authorization: authHeader },
             timeout: 30000,
+            ...(downloadAgent !== undefined ? { agent: downloadAgent } : {}),
         }, (res) => {
             res.on('error', reject);
             if (res.statusCode !== 200) {
@@ -1919,7 +1940,12 @@ function handleRequest(req, res) {
             mdlHeaders['host'] = 'generativelanguage.googleapis.com';
             delete mdlHeaders['connection'];
             delete mdlHeaders['accept-encoding'];
-            const mdlOptions = { method: 'GET', headers: mdlHeaders };
+            const mdlAgent = getOutboundAgentForTarget(parsedUrl);
+            const mdlOptions = {
+                method: 'GET',
+                headers: mdlHeaders,
+                ...(mdlAgent !== undefined ? { agent: mdlAgent } : {}),
+            };
             const canWriteModelsResponse = () => !stoppingProxy && !res.headersSent && !res.writableEnded && !res.destroyed && !res.socket?.destroyed;
             const sendCustomModelsFallback = () => {
                 if (!canWriteModelsResponse())

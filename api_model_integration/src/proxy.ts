@@ -107,6 +107,20 @@ function trackUpstream(request: http.ClientRequest): void {
   if (stoppingProxy) request.destroy();
 }
 
+/** 按需加载出站代理适配模块，兼容未 stub 该模块的 vm 单元测试。 */
+function getOutboundAgentForTarget(
+  targetUrl: URL,
+  freshSocket = false,
+): https.Agent | http.Agent | false | undefined {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
+    const mod = require('./proxy/outboundProxy') as typeof import('./proxy/outboundProxy');
+    return mod.resolveOutboundAgent(targetUrl, { freshSocket });
+  } catch {
+    return freshSocket ? false : undefined;
+  }
+}
+
 function stopUpstreams(): void {
   for (const request of upstreamRequests) request.destroy();
 }
@@ -560,12 +574,13 @@ function forwardCloudCodeCatalog(
     res.end(JSON.stringify(customCloudCodeCatalog(effectiveCatalog)));
   };
   let responseReceived = false;
+  const catalogAgent = getOutboundAgentForTarget(parsedUrl, retriedTransport);
   const googleReq = https.request(
     parsedUrl,
     {
       method: req.method,
       headers: fwdHeaders as Record<string, string>,
-      ...(retriedTransport ? { agent: false } : {}),
+      ...(catalogAgent !== undefined ? { agent: catalogAgent } : {}),
     },
     (googleRes) => {
       responseReceived = true;
@@ -689,9 +704,14 @@ function forwardCloudCodeExperiments(
     res.end(JSON.stringify({ error: { message } }));
   };
 
+  const experimentsAgent = getOutboundAgentForTarget(parsedUrl);
   const googleReq = https.request(
     parsedUrl,
-    { method: req.method, headers: fwdHeaders as Record<string, string> },
+    {
+      method: req.method,
+      headers: fwdHeaders as Record<string, string>,
+      ...(experimentsAgent !== undefined ? { agent: experimentsAgent } : {}),
+    },
     (googleRes) => {
       const chunks: Buffer[] = [];
       let length = 0;
@@ -1364,12 +1384,13 @@ function forwardToGoogle(
   }
   if (nativeSubagent) headers['accept-encoding'] = 'identity';
 
+  const forwardAgent = getOutboundAgentForTarget(parsedUrl, isGeneration || retriedTransport);
   const options: https.RequestOptions = {
     method: req.method,
     headers: headers as Record<string, string>,
     // Generation streams often wait tens of seconds during thinking; use a fresh
     // socket so pooled idle connections dropped by TUN/NAT nodes never stall turns.
-    ...(isGeneration || retriedTransport ? { agent: false } : {}),
+    ...(forwardAgent !== undefined ? { agent: forwardAgent } : {}),
   };
 
   let nativeResponse: http.IncomingMessage | undefined;
@@ -1682,13 +1703,16 @@ function downloadFileContent(url: string, authHeader: string): Promise<string> {
       reject(new Error('Authenticated file downloads require a Google API HTTPS URL'));
       return;
     }
+    const downloadAgent = getOutboundAgentForTarget(u);
     const request = https.request(
       {
         hostname: u.hostname,
+        ...(u.port ? { port: u.port } : {}),
         path: u.pathname + u.search,
         method: 'GET',
         headers: { Authorization: authHeader },
         timeout: 30000,
+        ...(downloadAgent !== undefined ? { agent: downloadAgent } : {}),
       },
       (res) => {
         res.on('error', reject);
@@ -2170,7 +2194,12 @@ function handleRequest(req: http.IncomingMessage, res: http.ServerResponse): voi
       delete mdlHeaders['connection'];
       delete mdlHeaders['accept-encoding'];
 
-      const mdlOptions: https.RequestOptions = { method: 'GET', headers: mdlHeaders as Record<string, string> };
+      const mdlAgent = getOutboundAgentForTarget(parsedUrl);
+      const mdlOptions: https.RequestOptions = {
+        method: 'GET',
+        headers: mdlHeaders as Record<string, string>,
+        ...(mdlAgent !== undefined ? { agent: mdlAgent } : {}),
+      };
 
       const canWriteModelsResponse = (): boolean =>
         !stoppingProxy && !res.headersSent && !res.writableEnded && !res.destroyed && !res.socket?.destroyed;

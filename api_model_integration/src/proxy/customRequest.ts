@@ -49,6 +49,7 @@ import { detectModelCapabilities } from './modelUtils';
 import { subagentRouting, SubagentRoutingError } from './subagentRouting';
 import { resolveConfiguredSubagentModel } from './subagentModels';
 import { reasoningReplayCache } from './reasoningReplay';
+import { resolveOutboundAgent } from './outboundProxy';
 
 const hasResponsesSubstantiveItem = (item: UpstreamJsonPayload['item']): boolean => {
   if (!item || typeof item !== 'object') return false;
@@ -898,13 +899,14 @@ export async function runCustomModelRequest(
             const idleTimeoutMs = model.idleTimeout ?? model.timeout ?? 120_000;
             let activeUpstreamRes: http.IncomingMessage | undefined;
             const upstreamRes = await new Promise<http.IncomingMessage>((resolve, reject) => {
+              const agent = resolveOutboundAgent(url, { freshSocket });
               request = (url.protocol === 'https:' ? https : http).request(
                 url,
                 {
                   method: 'POST',
                   headers,
                   rejectUnauthorized: !model.allowUnauthorized,
-                  ...(freshSocket ? { agent: false } : {}),
+                  ...(agent !== undefined ? { agent } : {}),
                 },
                 (resMsg) => {
                   activeUpstreamRes = resMsg;

@@ -46,6 +46,7 @@ const fs = __importStar(require("node:fs"));
 const http = __importStar(require("node:http"));
 const https = __importStar(require("node:https"));
 const path = __importStar(require("node:path"));
+const outboundProxy_1 = require("../proxy/outboundProxy");
 const node_crypto_1 = require("node:crypto");
 const providerRegistry_1 = require("./providerRegistry");
 const geminiNativeAdapter_1 = require("./geminiNativeAdapter");
@@ -239,6 +240,7 @@ function fetchJsonOnce(urlStr, headers, timeoutMs, allowUnauthorized, initialOri
             }
         }
         const transport = parsed.protocol === 'https:' ? https : http;
+        const agent = (0, outboundProxy_1.resolveOutboundAgent)(parsed, { freshSocket: true });
         const req = transport.request(parsed, {
             method: 'GET',
             headers: {
@@ -246,7 +248,7 @@ function fetchJsonOnce(urlStr, headers, timeoutMs, allowUnauthorized, initialOri
                 'User-Agent': 'Antigravity-Hermes/1.0',
                 ...requestHeaders,
             },
-            agent: false,
+            agent: agent ?? false,
             timeout: timeoutMs,
             ...(parsed.protocol === 'https:' ? { rejectUnauthorized: !allowUnauthorized } : {}),
         }, (res) => {

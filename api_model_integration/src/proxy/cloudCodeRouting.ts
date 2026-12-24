@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import * as https from 'node:https';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
+import { resolveOutboundAgent } from './outboundProxy';
 
 const PRODUCTION = 'https://cloudcode-pa.googleapis.com';
 const DAILY = 'https://daily-cloudcode-pa.googleapis.com';
@@ -47,9 +48,11 @@ export const fetchCloudCodeTier: TierLookup = (headers, body, signal) =>
     for (const name of ['authorization', 'user-agent', 'x-goog-user-project', 'x-goog-api-client']) {
       if (typeof headers[name] === 'string') forwarded[name] = headers[name];
     }
+    const tierUrl = `${PRODUCTION}/v1internal:loadCodeAssist`;
+    const agent = resolveOutboundAgent(tierUrl);
     const request = https.request(
-      `${PRODUCTION}/v1internal:loadCodeAssist`,
-      { method: 'POST', headers: forwarded, signal },
+      tierUrl,
+      { method: 'POST', headers: forwarded, signal, ...(agent !== undefined ? { agent } : {}) },
       (response) => {
         const chunks: Buffer[] = [];
         let length = 0;

@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process';
 import { resolveOutboundAgent } from './proxy/outboundProxy';
 
 export const DEFAULT_PATCH_REPO = 'cnsunsz/antigravity-api-patch';
-export const CURRENT_PATCH_VERSION = 'v2.43.1.1';
+export const CURRENT_PATCH_VERSION = 'v2.43.1.2';
 
 const CHECK_CACHE_TTL_MS = 30 * 60 * 1000;
 const CHECK_TIMEOUT_MS = 10_000;

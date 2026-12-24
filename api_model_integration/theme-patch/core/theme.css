@@ -582,84 +582,116 @@ html[data-ag-preset="ice-blue"] body:not(.dark) .bg-border {
   background-color: rgba(15, 23, 42, 0.30) !important;
 }
 
-/* 白天主题 3：贺岁新春 (spring-festival · 宣纸暖白 + 故宫朱砂红 + 温润鎏金) */
+/* 白天主题 3：贺岁新春 · 宣纸朱砂金 (spring-festival · 60% 宣纸象牙白 / 30% 松烟墨 / 10% 宫灯绛红与香槟金) */
 html:not([data-ag-theme-mode="dark"]):not(:has(> body.dark))[data-ag-preset="spring-festival"],
 html:not([data-ag-theme-mode="dark"])[data-ag-preset="spring-festival"] body:not(.dark) {
-  --primary: #C8232C !important;
-  --primary-foreground: #FFF9F2 !important;
-  --editor-selection-background: rgba(200, 35, 44, 0.24) !important;
-  --editor-comment-selection-background: rgba(201, 138, 43, 0.18) !important;
-  --background: #FDF9F4 !important;
-  --content: #FDF9F4 !important;
-  --foreground: #241412 !important;
-  --sidebar: #F8EFE6 !important;
-  --shell: #F8EFE6 !important;
-  --sidebar-secondary: #F2DFD0 !important;
-  --sidebar-muted: #F5E7DA !important;
-  --sidebar-border: rgba(168, 42, 34, 0.22) !important;
-  --border: rgba(168, 42, 34, 0.24) !important;
-  --vscode-sideBar-background: #F8EFE6 !important;
-  --card: #FFFDFB !important;
-  --card-border: rgba(180, 68, 42, 0.22) !important;
-  --card-edge: rgba(201, 138, 43, 0.28) !important;
-  --sash-line: rgba(168, 42, 34, 0.22) !important;
-  --secondary-foreground: #241412 !important;
-  --muted-foreground: #5C3A33 !important;
-  --onyx-frame: #F2DFD0 !important;
-  --onyx-well: #F8EFE6 !important;
-  --onyx-raised: #FFFDFB !important;
-  --onyx-selected: #F2DFD0 !important;
-  --onyx-key: #FFFDFB !important;
-  --glass: #FBF3EB !important;
-  --glass-border: rgba(201, 138, 43, 0.30) !important;
-  --glass-highlight: rgba(255, 240, 214, 0.45) !important;
-  --home-glow: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(200, 35, 44, 0.08), rgba(212, 155, 53, 0.05) 55%, transparent 80%) !important;
-  --link: #B91C1C !important;
-  /* 贺岁新春组件级色彩变量（宣纸朱砂金托盘 + 鎏金微光焦边 + 朱砂金发送键） */
-  --ag-composer-tray-bg: #F7E8DC;
-  --ag-composer-card-bg: #FFFDFB;
-  --ag-composer-card-border: rgba(201, 138, 43, 0.28);
-  --ag-composer-card-focus-shadow: 0 6px 22px -2px rgba(200, 35, 44, 0.12), 0 2px 8px -1px rgba(201, 138, 43, 0.16);
-  --ag-frame-home-border: rgba(200, 35, 44, 0.26);
-  --ag-frame-home-shadow: 0 2px 10px rgba(200, 35, 44, 0.06);
-  --ag-frame-home-focus-border: rgba(200, 35, 44, 0.46);
-  --ag-frame-home-focus-shadow: 0 2px 12px rgba(200, 35, 44, 0.12);
-  --ag-frame-chat-border: rgba(201, 138, 43, 0.42);
-  --ag-frame-chat-shadow: 0 2px 8px rgba(200, 35, 44, 0.06);
-  --ag-frame-chat-focus-border: #C8232C;
-  --ag-frame-chat-focus-shadow: 0 0 0 1px rgba(212, 155, 53, 0.42), 0 4px 14px rgba(200, 35, 44, 0.16);
-  --ag-frame-off-border: rgba(168, 42, 34, 0.18);
-  --ag-composer-top-fg: #4A231E;
-  --ag-composer-top-hover-bg: rgba(200, 35, 44, 0.08);
-  --ag-composer-top-hover-fg: #991B1B;
-  --ag-composer-ctrl-fg: #3B1A16;
-  --ag-send-btn-bg: linear-gradient(135deg, #D42830 0%, #B81D24 100%);
-  --ag-send-btn-hover-bg: linear-gradient(135deg, #E0313A 0%, #C8232C 100%);
-  --ag-send-btn-border: #D49B35;
-  --ag-send-btn-shadow: 0 2px 6px rgba(200, 35, 44, 0.28);
-  --ag-sidebar-fg: #3B1F1B;
-  --ag-sidebar-row-fg: #3B1F1B;
-  --ag-sidebar-header-fg: #8C3D2E;
-  --ag-sidebar-header-title-fg: #6E231B;
-  --ag-sidebar-selected-fg: #8E141B;
-  --ag-sidebar-muted-fg: #8A6158;
-  --ag-menu-item-fg: #2B1714;
-  --ag-menu-header-fg: #8C3D2E;
-  --ag-dialog-title-fg: #7F1D1D;
-  --ag-dialog-item-fg: #2B1714;
-  --code-foreground: #3B1A16 !important;
+  --primary: #B8292F !important;
+  --primary-foreground: #FFFBF5 !important;
+  --editor-selection-background: rgba(200, 60, 35, 0.18) !important;
+  --editor-comment-selection-background: rgba(212, 175, 55, 0.18) !important;
+  --background: #FBF9F5 !important;
+  --content: #FBF9F5 !important;
+  --foreground: #231C19 !important;
+  --sidebar: #F4EFE7 !important;
+  --shell: #F4EFE7 !important;
+  --sidebar-secondary: #EFE3DA !important;
+  --sidebar-muted: #F7F2EA !important;
+  --sidebar-border: rgba(139, 38, 38, 0.12) !important;
+  --border: rgba(139, 38, 38, 0.13) !important;
+  --vscode-sideBar-background: #F4EFE7 !important;
+  --card: #FFFFFF !important;
+  --card-border: rgba(212, 175, 55, 0.30) !important;
+  --card-edge: rgba(212, 175, 55, 0.36) !important;
+  --sash-line: rgba(139, 38, 38, 0.12) !important;
+  --secondary: rgba(139, 38, 38, 0.055) !important;
+  --secondary-foreground: #2C221E !important;
+  --muted: rgba(212, 175, 55, 0.065) !important;
+  --muted-foreground: #6E625B !important;
+  --placeholder: #9A8D84 !important;
+  --onyx-frame: #F2ECE3 !important;
+  --onyx-well: #F6F1E9 !important;
+  --onyx-raised: #FFFFFF !important;
+  --onyx-selected: #EFE3DA !important;
+  --onyx-key: #FFFFFF !important;
+  --glass: #FDFBF7 !important;
+  --glass-border: rgba(212, 175, 55, 0.32) !important;
+  --glass-highlight: rgba(255, 250, 240, 0.85) !important;
+  --home-glow: radial-gradient(ellipse 68% 42% at 50% 0%, rgba(200, 60, 35, 0.065), rgba(212, 175, 55, 0.055) 52%, transparent 80%) !important;
+  --link: #9E1F24 !important;
+  /* 宣纸朱砂金组件变量（轻奢克制 · 去艳俗） */
+  --ag-composer-tray-bg: #F4ECE1;
+  --ag-composer-card-bg: #FFFFFF;
+  --ag-composer-card-border: rgba(212, 175, 55, 0.32);
+  --ag-composer-card-shadow: 0 2px 10px -2px rgba(139, 38, 38, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --ag-composer-card-focus-border: rgba(184, 41, 47, 0.34);
+  --ag-composer-card-focus-shadow: 0 6px 24px -4px rgba(139, 38, 38, 0.11), 0 0 0 1px rgba(212, 175, 55, 0.30);
+  --ag-frame-home-border: rgba(212, 175, 55, 0.38);
+  --ag-frame-home-shadow: 0 4px 16px -4px rgba(139, 38, 38, 0.07);
+  --ag-frame-home-focus-border: rgba(184, 41, 47, 0.42);
+  --ag-frame-home-focus-shadow: 0 0 0 1px rgba(212, 175, 55, 0.32), 0 6px 20px -4px rgba(184, 41, 47, 0.12);
+  --ag-frame-chat-border: rgba(212, 175, 55, 0.34);
+  --ag-frame-chat-shadow: 0 2px 10px -2px rgba(139, 38, 38, 0.055);
+  --ag-frame-chat-focus-border: #B8292F;
+  --ag-frame-chat-focus-shadow: 0 0 0 1px rgba(212, 175, 55, 0.38), 0 6px 18px -4px rgba(184, 41, 47, 0.14);
+  --ag-frame-off-border: rgba(139, 38, 38, 0.14);
+  --ag-composer-top-fg: #4E3E37;
+  --ag-composer-top-hover-bg: rgba(184, 41, 47, 0.07);
+  --ag-composer-top-hover-fg: #8B2626;
+  --ag-composer-ctrl-fg: #2C221E;
+  --ag-send-btn-bg: linear-gradient(135deg, #C83C23 0%, #9E1F24 100%);
+  --ag-send-btn-fg: #FFFBF5;
+  --ag-send-btn-hover-bg: linear-gradient(135deg, #D9482D 0%, #B8292F 100%);
+  --ag-send-btn-border: #D4AF37;
+  --ag-send-btn-shadow: 0 2px 8px rgba(184, 41, 47, 0.24), inset 0 1px 0 rgba(255, 240, 200, 0.35);
+  --ag-sidebar-fg: #3A2E29;
+  --ag-sidebar-row-fg: #3A2E29;
+  --ag-sidebar-header-fg: #8B5A3C;
+  --ag-sidebar-header-title-fg: #7A2326;
+  --ag-sidebar-selected-fg: #8B1E24;
+  --ag-sidebar-muted-fg: #8A7B72;
+  --ag-menu-item-fg: #231C19;
+  --ag-menu-header-fg: #8B5A3C;
+  --ag-dialog-title-fg: #7A1E22;
+  --ag-dialog-item-fg: #231C19;
+  --code-foreground: #8B2626 !important;
 }
 
 html[data-ag-preset="spring-festival"] body:not(.dark) :is(a[class*="inline-flex items-center"][class*="border"], .bg-sidebar a[class*="border"], .bg-sidebar button[class*="border"]) {
-  border-color: rgba(185, 52, 42, 0.28) !important;
+  border-color: rgba(212, 175, 55, 0.34) !important;
 }
 
 html[data-ag-preset="spring-festival"] body:not(.dark) .bg-border {
-  background-color: rgba(185, 52, 42, 0.22) !important;
+  background-color: rgba(139, 38, 38, 0.14) !important;
 }
 
 html[data-ag-preset="spring-festival"] body:not(.dark) .agy-sidebar-row[data-selected="true"] {
-  box-shadow: inset 3px 0 0 #C8232C, inset 0 0 0 1px rgba(201, 138, 43, 0.28) !important;
+  background: linear-gradient(90deg, rgba(184, 41, 47, 0.10) 0%, rgba(212, 175, 55, 0.06) 100%) !important;
+  --row-bg: #EFE3DA !important;
+  box-shadow: inset 2.5px 0 0 #B8292F, inset 0 0 0 1px rgba(212, 175, 55, 0.24) !important;
+}
+
+html[data-ag-preset="spring-festival"] body:not(.dark) :is([data-markdown-root], .select-text, .prose, .markdown) :not(pre) > code {
+  background-color: #F4ECE1;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  border-radius: 5px;
+  padding: 0.12em 0.36em;
+  color: #8B2626 !important;
+}
+
+/* 首页右上角极淡雅香槟金窗棂梅影暗纹（仅首页，聊天区纯净无干扰） */
+html:not([data-ag-theme-mode="dark"])[data-ag-preset="spring-festival"][data-ag-page-type="home"] [data-main-content-body]::before {
+  content: "";
+  position: fixed;
+  top: 48px;
+  right: 28px;
+  width: 220px;
+  height: 220px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.075;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='82' fill='none' stroke='%23B8292F' stroke-width='1.5' stroke-dasharray='6 5'/%3E%3Ccircle cx='100' cy='100' r='68' fill='none' stroke='%23D4AF37' stroke-width='1.2'/%3E%3Cg transform='translate(100 100)' fill='%23C83C23'%3E%3Cellipse rx='10' ry='22' cy='-28'/%3E%3Cellipse rx='10' ry='22' cy='-28' transform='rotate(72)'/%3E%3Cellipse rx='10' ry='22' cy='-28' transform='rotate(144)'/%3E%3Cellipse rx='10' ry='22' cy='-28' transform='rotate(216)'/%3E%3Cellipse rx='10' ry='22' cy='-28' transform='rotate(288)'/%3E%3Ccircle r='7' fill='%23D4AF37'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 
@@ -885,99 +917,117 @@ html[data-ag-dark-preset="dark-gray"] :is(html[data-ag-theme-mode="dark"] body, 
   color: #F4F4F5 !important;
 }
 
-/* 黑夜主题 3：贺岁新春·宫灯墨金 (dark-spring · 漆器深绯底 + 御窑暗红 + 赤金鎏光) */
+/* 黑夜主题 3：贺岁新春 · 黑曜宫灯金 (dark-spring · 60% 漆器黑曜 / 30% 宣白柔光 / 10% 宫灯红与香槟金) */
 html[data-ag-theme-mode="dark"][data-ag-dark-preset="dark-spring"],
 html[data-ag-theme-mode="dark"][data-ag-dark-preset="dark-spring"] body,
 html[data-ag-dark-preset="dark-spring"]:has(> body.dark),
 html[data-ag-dark-preset="dark-spring"] body.dark,
 html[data-ag-dark-preset="dark-spring"] body.theme-dark,
 html[data-ag-dark-preset="dark-spring"] body[data-agy-theme].dark {
-  --background: #160D0E !important;
-  --content: #160D0E !important;
-  --foreground: #F9EFE7 !important;
-  --primary: #E0484D !important;
-  --primary-foreground: #FFF9F2 !important;
-  --editor-selection-background: rgba(224, 72, 77, 0.32) !important;
-  --editor-comment-selection-background: rgba(230, 179, 90, 0.20) !important;
-  --shell: #11090A !important;
-  --sidebar: #11090A !important;
-  --vscode-sideBar-background: #11090A !important;
-  --sidebar-secondary: #2D1619 !important;
-  --sidebar-muted: #1E1012 !important;
-  --sidebar-border: rgba(230, 179, 90, 0.18) !important;
-  --secondary: rgba(230, 179, 90, 0.10) !important;
-  --secondary-foreground: #F5E2D3 !important;
-  --muted: rgba(230, 179, 90, 0.06) !important;
-  --muted-foreground: #C8A596 !important;
-  --placeholder: #8F6A62 !important;
-  --card: #211214 !important;
-  --card-border: rgba(230, 179, 90, 0.20) !important;
-  --card-edge: rgba(230, 179, 90, 0.24) !important;
-  --sash-line: rgba(230, 179, 90, 0.18) !important;
-  --border: rgba(230, 179, 90, 0.18) !important;
-  --glass: #1C0F11 !important;
-  --glass-border: rgba(230, 179, 90, 0.22) !important;
-  --glass-highlight: rgba(230, 179, 90, 0.09) !important;
-  --scrim: rgba(12, 5, 6, 0.78) !important;
-  --onyx-frame: #100809 !important;
-  --onyx-well: #160C0E !important;
-  --onyx-raised: #261417 !important;
-  --onyx-selected: #33181C !important;
-  --onyx-key: #2F171A !important;
-  --home-glow: radial-gradient(ellipse 70% 45% at 50% 0%, rgba(224, 72, 77, 0.16), rgba(230, 179, 90, 0.08) 55%, transparent 80%) !important;
-  --link: #F0C274 !important;
-  /* 宫灯墨金组件级色彩变量 */
-  --ag-composer-tray-bg: #1E1012;
-  --ag-composer-card-bg: #261518;
-  --ag-composer-card-border: rgba(230, 179, 90, 0.18);
-  --ag-composer-card-shadow: inset 0 1px 0 rgba(230, 179, 90, 0.10), 0 4px 14px -2px rgba(0, 0, 0, 0.52);
-  --ag-composer-card-focus-border: rgba(230, 179, 90, 0.42);
-  --ag-composer-card-focus-shadow: inset 0 1px 0 rgba(230, 179, 90, 0.16), 0 8px 24px -2px rgba(180, 30, 36, 0.32);
-  --ag-frame-home-border: rgba(230, 179, 90, 0.22);
-  --ag-frame-home-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.54);
-  --ag-frame-home-focus-border: rgba(230, 179, 90, 0.52);
-  --ag-frame-home-focus-shadow: 0 16px 38px -10px rgba(180, 35, 40, 0.36);
-  --ag-frame-chat-border: rgba(230, 179, 90, 0.30);
+  --background: #141010 !important;
+  --content: #141010 !important;
+  --foreground: #F7F2E8 !important;
+  --primary: #D6453A !important;
+  --primary-foreground: #FFFBF5 !important;
+  --editor-selection-background: rgba(214, 69, 58, 0.28) !important;
+  --editor-comment-selection-background: rgba(230, 197, 103, 0.18) !important;
+  --shell: #0E0A0A !important;
+  --sidebar: #0E0A0A !important;
+  --vscode-sideBar-background: #0E0A0A !important;
+  --sidebar-secondary: #2B1D1D !important;
+  --sidebar-muted: #1B1313 !important;
+  --sidebar-border: rgba(230, 197, 103, 0.14) !important;
+  --secondary: rgba(230, 197, 103, 0.08) !important;
+  --secondary-foreground: #EFE4D4 !important;
+  --muted: rgba(230, 197, 103, 0.05) !important;
+  --muted-foreground: #B5A499 !important;
+  --placeholder: #806E65 !important;
+  --card: #1D1616 !important;
+  --card-border: rgba(230, 197, 103, 0.16) !important;
+  --card-edge: rgba(230, 197, 103, 0.22) !important;
+  --sash-line: rgba(230, 197, 103, 0.14) !important;
+  --border: rgba(230, 197, 103, 0.15) !important;
+  --glass: #1A1313 !important;
+  --glass-border: rgba(230, 197, 103, 0.18) !important;
+  --glass-highlight: rgba(230, 197, 103, 0.08) !important;
+  --scrim: rgba(10, 6, 6, 0.78) !important;
+  --onyx-frame: #0D0909 !important;
+  --onyx-well: #140F0F !important;
+  --onyx-raised: #231919 !important;
+  --onyx-selected: #2B1D1D !important;
+  --onyx-key: #271C1C !important;
+  --home-glow: radial-gradient(ellipse 68% 42% at 50% 0%, rgba(200, 60, 35, 0.14), rgba(230, 197, 103, 0.06) 52%, transparent 80%) !important;
+  --link: #E6C567 !important;
+  /* 黑曜宫灯金组件变量 */
+  --ag-composer-tray-bg: #1B1414;
+  --ag-composer-card-bg: #221919;
+  --ag-composer-card-border: rgba(230, 197, 103, 0.18);
+  --ag-composer-card-shadow: inset 0 1px 0 rgba(230, 197, 103, 0.08), 0 4px 16px -4px rgba(0, 0, 0, 0.52);
+  --ag-composer-card-focus-border: rgba(230, 197, 103, 0.38);
+  --ag-composer-card-focus-shadow: inset 0 1px 0 rgba(230, 197, 103, 0.14), 0 8px 26px -4px rgba(168, 36, 36, 0.28);
+  --ag-frame-home-border: rgba(230, 197, 103, 0.22);
+  --ag-frame-home-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.55);
+  --ag-frame-home-focus-border: rgba(230, 197, 103, 0.48);
+  --ag-frame-home-focus-shadow: 0 16px 38px -10px rgba(184, 41, 47, 0.32);
+  --ag-frame-chat-border: rgba(230, 197, 103, 0.26);
   --ag-frame-chat-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.56);
-  --ag-frame-chat-focus-border: #E6B35A;
-  --ag-frame-chat-focus-shadow: 0 0 0 1px rgba(230, 179, 90, 0.36), 0 18px 40px -12px rgba(180, 32, 38, 0.42);
-  --ag-frame-off-border: rgba(230, 179, 90, 0.16);
-  --ag-composer-top-fg: #EBD2BE;
-  --ag-composer-top-hover-bg: rgba(230, 179, 90, 0.12);
-  --ag-composer-top-hover-fg: #FFF5E8;
-  --ag-composer-ctrl-fg: #F5E2D3;
-  --ag-send-btn-bg: linear-gradient(135deg, #E0484D 0%, #B81D24 100%);
-  --ag-send-btn-fg: #FFF9F2;
-  --ag-send-btn-hover-bg: linear-gradient(135deg, #EF5A5F 0%, #CE262E 100%);
-  --ag-send-btn-border: #E6B35A;
-  --ag-send-btn-shadow: 0 2px 8px rgba(224, 72, 77, 0.40);
-  --ag-sidebar-fg: #F3DFD0;
-  --ag-sidebar-row-fg: #EBD2BE;
-  --ag-sidebar-header-fg: #D4A46A;
-  --ag-sidebar-header-title-fg: #F0C274;
+  --ag-frame-chat-focus-border: #E6C567;
+  --ag-frame-chat-focus-shadow: 0 0 0 1px rgba(230, 197, 103, 0.34), 0 18px 40px -12px rgba(184, 41, 47, 0.38);
+  --ag-frame-off-border: rgba(230, 197, 103, 0.14);
+  --ag-composer-top-fg: #E9D9C8;
+  --ag-composer-top-hover-bg: rgba(230, 197, 103, 0.10);
+  --ag-composer-top-hover-fg: #FFF8EE;
+  --ag-composer-ctrl-fg: #F5EADA;
+  --ag-send-btn-bg: linear-gradient(135deg, #D9483B 0%, #A62024 100%);
+  --ag-send-btn-fg: #FFFBF5;
+  --ag-send-btn-hover-bg: linear-gradient(135deg, #E85649 0%, #BC2A2E 100%);
+  --ag-send-btn-border: #E6C567;
+  --ag-send-btn-shadow: 0 2px 10px rgba(200, 60, 35, 0.38), inset 0 1px 0 rgba(255, 240, 200, 0.25);
+  --ag-sidebar-fg: #EFE3D4;
+  --ag-sidebar-row-fg: #E6D6C4;
+  --ag-sidebar-header-fg: #D4B475;
+  --ag-sidebar-header-title-fg: #E6C567;
   --ag-sidebar-selected-fg: #FFF8EE;
-  --ag-sidebar-muted-fg: #B89182;
-  --ag-menu-item-fg: #F5E2D3;
-  --ag-menu-header-fg: #E6B35A;
-  --ag-dialog-title-fg: #FCE9D4;
-  --ag-dialog-item-fg: #F5E2D3;
-  --code-foreground: #F9E6D6 !important;
+  --ag-sidebar-muted-fg: #A89487;
+  --ag-menu-item-fg: #F5EADA;
+  --ag-menu-header-fg: #E6C567;
+  --ag-dialog-title-fg: #FCECD5;
+  --ag-dialog-item-fg: #F5EADA;
+  --code-foreground: #F5DFAA !important;
 }
 
 html[data-ag-dark-preset="dark-spring"] :is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark, body.dark-theme) .agy-sidebar-row[data-selected="true"] {
-  background-color: #33181C !important;
-  --row-bg: #33181C !important;
-  box-shadow: inset 3px 0 0 #E6B35A, inset 0 0 0 1px rgba(230, 179, 90, 0.24) !important;
+  background: linear-gradient(90deg, rgba(214, 69, 58, 0.18) 0%, rgba(230, 197, 103, 0.08) 100%) !important;
+  --row-bg: #2B1D1D !important;
+  box-shadow: inset 2.5px 0 0 #E6C567, inset 0 0 0 1px rgba(230, 197, 103, 0.20) !important;
 }
 
 html[data-ag-dark-preset="dark-spring"] :is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) :is([data-markdown-root], [data-testid="user-message-content"], .prose, .markdown) {
-  color: #F9EFE7;
+  color: #F7F2E8;
 }
 
 html[data-ag-dark-preset="dark-spring"] :is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) :is([data-markdown-root], .select-text, .prose, .markdown) :not(pre) > code {
-  background-color: rgba(230, 179, 90, 0.12);
-  border: 1px solid rgba(230, 179, 90, 0.24);
-  color: #FCE6C4 !important;
+  background-color: rgba(230, 197, 103, 0.10);
+  border: 1px solid rgba(230, 197, 103, 0.22);
+  border-radius: 5px;
+  padding: 0.12em 0.36em;
+  color: #F5DFAA !important;
+}
+
+/* 暗夜首页右上角极淡雅香槟金窗棂梅影暗纹 */
+html[data-ag-theme-mode="dark"][data-ag-dark-preset="dark-spring"][data-ag-page-type="home"] [data-main-content-body]::before {
+  content: "";
+  position: fixed;
+  top: 48px;
+  right: 28px;
+  width: 220px;
+  height: 220px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.085;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='82' fill='none' stroke='%23E6C567' stroke-width='1.5' stroke-dasharray='6 5'/%3E%3Ccircle cx='100' cy='100' r='68' fill='none' stroke='%23D6453A' stroke-width='1.2'/%3E%3Cg transform='translate(100 100)' fill='%23E6C567'%3E%3Cellipse rx='10' ry='22' cy='-28'/%3E%3Cellipse rx='10' ry='22' cy='-28' transform='rotate(72)'/%3E%3Cellipse rx='10' ry='22' cy='-28' transform='rotate(144)'/%3E%3Cellipse rx='10' ry='22' cy='-28' transform='rotate(216)'/%3E%3Cellipse rx='10' ry='22' cy='-28' transform='rotate(288)'/%3E%3Ccircle r='7' fill='%23D6453A'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 
@@ -1670,7 +1720,7 @@ html[data-ag-active-ios] .ag-settings-glass-row.ag-ios27-only {
 }
 
 .ag-settings-preset-btns .ag-tt-preset-btn {
-  padding: 3px 12px;
+  padding: 3px 10px;
   border-radius: 9999px;
   font-size: 12px !important;
   white-space: nowrap;

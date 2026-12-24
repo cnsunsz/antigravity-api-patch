@@ -23,7 +23,7 @@
 </div>
 
 > [!NOTE]
-> **原项目声明**：本项目基于 [Luofeng-Cloud/antigravity-api-patch](https://github.com/Luofeng-Cloud/antigravity-api-patch)（Apache-2.0 协议）进行二次开发与长期维护，版本号采用 **`v<Antigravity版本>.<迭代号>`** 格式（当前对齐官方 **`2.43.1`**，迭代版 **`v2.43.1.1`**）。
+> **原项目声明**：本项目基于 [Luofeng-Cloud/antigravity-api-patch](https://github.com/Luofeng-Cloud/antigravity-api-patch)（Apache-2.0 协议）进行二次开发与长期维护，版本号采用 **`v<Antigravity版本>.<迭代号>`** 格式（当前对齐官方 **`2.43.1`**，迭代版 **`v2.43.1.2`**）。
 
 ---
 
@@ -46,12 +46,12 @@
   - 采用官方 `https://auth.x.ai` OIDC + RFC 8628 Device Code 流程：点击「一键登录 xAI 会员」自动打开浏览器授权页并在卡片内显示可复制授权码，确认后自动保存令牌并触发 Grok 模型自动发现。
   - 自动路由至 `https://cli-chat-proxy.grok.com/v1` 并注入必需的 5 个 Grok Build 请求头（避免 HTTP 426）；内置单飞刷新锁（防并发消耗单次轮换 `refresh_token`）、JWT 到期前自动续期与 HTTP 401 自动强刷重试；兼容读取 `~/.hermes/auth.json` 中的已有登录凭据。
 
-### 3. 昼夜双态「贺岁新春」主题
+### 3. 昼夜双态「贺岁新春」主题（宣纸绛红香槟金）
 - **源码**：[`theme-patch/core/theme.css`](api_model_integration/theme-patch/core/theme.css)、[`runtime.js`](api_model_integration/theme-patch/core/runtime.js)、[`daemon.mjs`](api_model_integration/theme-patch/core/daemon.mjs)
-- **配色设计**：
-  - **浅色·宣纸朱砂金（`spring-festival`）**：宣纸暖白底色（`#FDF9F4`）、淡梅侧边栏（`#F8EFE6`）、故宫朱砂红主色（`#C8232C`）与鎏金微光聚焦边，喜庆且护眼。
-  - **深色·宫灯墨金（`dark-spring`）**：漆器暗绯墨底（`#160D0E`）、御窑暗红选中态（`#33181C`）与赤金暖光描边（`#E6B35A`），昼夜模式自动联动配对。
-- 在「设置 → 外观 → 内置主题」可直接切换 **「贺岁新春」**（支持中英局内无损切换）。
+- **配色设计（60-30-10 高级克制美学）**：
+  - **浅色·宣纸朱砂金（`spring-festival`）**：60% 宣纸象牙白（`#FBF9F5`）+ 浅米宣灰侧栏（`#F4EFE7`），30% 松烟墨文字（`#231C19`），10% 宫灯绛红（`#B8292F`）与香槟金细线（`#D4AF37`），首页右上角含极淡雅窗棂梅影暗纹（聊天区 100% 纯净无干扰）。
+  - **深色·黑曜宫灯金（`dark-spring`）**：黑曜红檀墨底（`#141010`）+ 乌木侧栏（`#0E0A0A`）+ 御窑暗绯选中态（`#2B1D1D`）+ 香槟金细线描边（`#E6C567`），昼夜切换自动配对。
+- **`ios27` 液态玻璃主题**：`PART V` 核心规则与原分支保持 100% 一致，未做破坏性改动。
 
 ### 4. 「第三方模型接入」原生页面融合 UI
 - **源码**：[`api_model_integration/src/customPreload.ts`](api_model_integration/src/customPreload.ts)
